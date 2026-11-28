@@ -794,3 +794,84 @@ fn interrupted_calls_run_again() {
     assert_eq!(result.unwrap_err().kind(), io::ErrorKind::Interrupted);
     assert_eq!(calls, 17);
 }
+
+#[test]
+fn remove_lines_takes_back_what_was_appended() {
+    let (_dir, store) = store();
+    store
+        .create("Inbox", "- 09:00 first\n", Source::User)
+        .unwrap();
+    store
+        .append("Inbox", "- 09:30 from Safari\n  > a\n  > b")
+        .unwrap();
+    assert_eq!(
+        store.read("Inbox").unwrap().unwrap().body,
+        "- 09:00 first\n\n- 09:30 from Safari\n  > a\n  > b\n"
+    );
+    // The blank line `append` put before it goes too.
+    store
+        .remove_lines("inbox", 2, "- 09:30 from Safari\n  > a\n  > b")
+        .unwrap();
+    assert_eq!(
+        store.read("Inbox").unwrap().unwrap().body,
+        "- 09:00 first\n"
+    );
+
+    // A line in the middle, with text after it: the blank line before it stays as the text's separator.
+    store
+        .create("Mid", "one\n\n- 10:00 two\n\nthree\n", Source::User)
+        .unwrap();
+    store.remove_lines("Mid", 2, "- 10:00 two").unwrap();
+    assert_eq!(store.read("Mid").unwrap().unwrap().body, "one\n\nthree\n");
+
+    // A to-do added right after another: only its own line goes.
+    let todo = store
+        .add_todo(Some("Mid"), "call", None, None, Source::User)
+        .unwrap();
+    let again = store
+        .add_todo(Some("Mid"), "write", None, None, Source::User)
+        .unwrap();
+    assert_eq!(todo.line + 1, again.line);
+    store
+        .remove_lines("Mid", again.line, "- [ ] write")
+        .unwrap();
+    assert_eq!(
+        store.read("Mid").unwrap().unwrap().body,
+        "one\n\nthree\n\n- [ ] call\n"
+    );
+
+    // The only line of a note: the note is left empty.
+    store.create("Solo", "only\n", Source::User).unwrap();
+    store.remove_lines("Solo", 0, "only").unwrap();
+    assert_eq!(store.read("Solo").unwrap().unwrap().body, "");
+}
+
+#[test]
+fn remove_lines_refuses_lines_that_changed() {
+    let (_dir, store) = store();
+    store
+        .create("Inbox", "- 09:00 first\n\n- 09:30 edited\n", Source::User)
+        .unwrap();
+    for (line, text) in [
+        (2, "- 09:30 second"),
+        (1, "- 09:30 edited"),
+        (2, "- 09:30 edited\nmore"),
+        (9, "- 09:30 edited"),
+    ] {
+        assert!(
+            matches!(
+                store.remove_lines("Inbox", line, text),
+                Err(StoreError::Changed)
+            ),
+            "{line} {text:?}"
+        );
+    }
+    assert_eq!(
+        store.read("Inbox").unwrap().unwrap().body,
+        "- 09:00 first\n\n- 09:30 edited\n"
+    );
+    assert!(matches!(
+        store.remove_lines("Gone", 0, "x"),
+        Err(StoreError::NotFound)
+    ));
+}
