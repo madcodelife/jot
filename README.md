@@ -55,6 +55,8 @@ notarized by Apple, so run `xattr -dr com.apple.quarantine /Applications/Jot.app
   lock or move it to the Trash (with undo).
 - **Version history**: ⌘K → Version History… lists a note's earlier texts from the last 30 days (kept on this Mac
   before each change) and restores one.
+- **Link notes**: `[[Title]]` links another note; ⌘-click it (or ⌘↩ in it) to open that note. Typing `[[` lists your
+  titles, and renaming a note updates the links to it.
 - **To-dos**: type `todo` (or `/todo`) for every open to-do, grouped by when it is due; ⇧⌘D changes a reminder's time.
 - **Dictation**: hold ⌥ to talk into the search field or a note; double-press and hold ⌥ in any app for a quick note.
 - **Jot it down without opening a note**: type in the field and press ⌥↩, and it goes to the Inbox (or becomes a

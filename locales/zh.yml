@@ -81,6 +81,13 @@ note:
   create_failed: 没能新建「%{title}」：%{error}
   rename_taken: 已有叫「%{title}」的笔记
   rename_failed: 没能重命名「%{title}」：%{error}
+  links_renamed:
+    one: 已更新 %{count} 个指向「%{title}」的链接
+    other: 已更新 %{count} 个指向「%{title}」的链接
+  links_locked:
+    one: 锁定笔记里的 %{count} 个链接仍用旧标题
+    other: 锁定笔记里的 %{count} 个链接仍用旧标题
+  links_failed: 没能更新指向「%{title}」的链接：%{error}
 
 paper:
   by_agent: "%{agent} 记的"
@@ -390,6 +397,7 @@ actions:
   pin: 置顶
   unpin: 取消置顶
   history: 版本历史…
+  open_link: 打开链接
 
 trash:
   bin:

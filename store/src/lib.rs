@@ -28,6 +28,7 @@ mod hanzi;
 mod history;
 mod icon;
 mod import;
+mod links;
 mod lock;
 mod moving;
 mod pin;
@@ -44,6 +45,7 @@ pub use history::{KEPT, KEPT_FOR, QUIET, Version};
 pub use icon::Icon;
 pub use import::{APPLE_NOTES_ID, ImportNote, Imported};
 pub use jiff::civil::DateTime;
+pub use links::{Relinked, linkable};
 pub use moving::Moved;
 pub use repeat::Repeat;
 pub use settings::AiSettings;
@@ -956,6 +958,8 @@ mod history_tests;
 mod icon_tests;
 #[cfg(test)]
 mod import_tests;
+#[cfg(test)]
+mod links_tests;
 #[cfg(test)]
 mod lock_tests;
 #[cfg(test)]
