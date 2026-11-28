@@ -57,6 +57,9 @@ notarized by Apple, so run `xattr -dr com.apple.quarantine /Applications/Jot.app
   before each change) and restores one.
 - **To-dos**: type `todo` (or `/todo`) for every open to-do, grouped by when it is due; ⇧⌘D changes a reminder's time.
 - **Dictation**: hold ⌥ to talk into the search field or a note; double-press and hold ⌥ in any app for a quick note.
+- **Jot it down without opening a note**: type in the field and press ⌥↩, and it goes to the Inbox (or becomes a
+  to-do when it says a time), with undo. Record a shortcut in Settings → Summon & Shortcuts to send the text selected
+  in any app to the Inbox, with the app's name.
 - **Lock a note**: ⌘K → Lock makes it read-only for Jot, your AI apps and every other program (Finder's "Locked").
 - **Bring your Apple Notes**: Settings → General → Import copies every note in Notes (all accounts and folders) into
   Jot as Markdown, with its date. Importing again adds only the new ones. Locked notes, images and attachments stay

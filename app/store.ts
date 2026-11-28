@@ -10,6 +10,8 @@ import { T } from "./ui/tokens";
 import { syncClients } from "./connections";
 import { todoKeyword, todoKeywords } from "./i18n";
 import { groupOf, parseDue, todaySummary, type TodoGroup } from "./time";
+import { fileQuickNote, type FiledLines } from "./quicknote";
+import { whenOptions } from "./settings";
 
 /** Where the panel is: hidden, the summoned capsule, the list, or a note open beside the list. */
 export type Stage = "hidden" | "capsule" | "list" | "editor";
@@ -100,6 +102,16 @@ export const trashed = signal<readonly TrashedNote[]>([]);
 export const trashCountdown = signal(0);
 /** A short confirmation in the footer ("Copied"), gone after a moment. */
 export const flash = signal<string | null>(null);
+/**
+ * What ⌥↩ just filed from the field, while the footer says where ("Added to Inbox") with Undo: the lines it wrote,
+ * the query it came from (Undo puts it back), and whether the filing made the note.
+ */
+export type FiledQuery = { message: string; lines: FiledLines | null; query: string; created: boolean };
+export const filedQuery = signal<FiledQuery | null>(null);
+/** The capture shortcut could not be registered: another app holds it (Settings says so). */
+export const captureTaken = signal(false);
+/** Bumped as a query is filed: the footer's countdown starts over. */
+export const filedCountdown = signal(0);
 /** Where a note's title is edited in place: in its row of the list or the sidebar, or the open note's own title. */
 export type RenamePlace = "row" | "paper";
 /** The note whose title is being edited in place, and where (the action panel's "Rename", a press on the open note's title). */
@@ -136,6 +148,7 @@ const gone = new Set<string>();
 /** Saves the open note's pending edits now (the editor sets it while a note is open). */
 let flushEditor: (() => void) | null = null;
 let trashTimer: ReturnType<typeof setTimeout> | undefined;
+let filedTimer: ReturnType<typeof setTimeout> | undefined;
 
 let flashTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -740,6 +753,7 @@ export function trashNote(title: string) {
       stage.set("list");
     }
     notice.set(null);
+    filedQuery.set(null);
     trashed.update((list) => [...list, note]);
     if (exit) leaving.update((list) => [...list, exit]);
     refresh();
@@ -829,6 +843,74 @@ function restartTrashCountdown() {
   trashTimer = setTimeout(() => {
     trashTimer = undefined;
     trashed.set([]);
+  }, T.timing.undoFor);
+}
+
+/**
+ * ⌥↩ with something typed in the field (not the to-do view's word): it is filed as a spoken quick note is
+ * (app/quicknote.ts: a to-do with its reminder when it says a time, else a line of the inbox), the field is cleared,
+ * and the footer says where, with Undo, for `T.timing.undoFor`. The panel stays.
+ */
+export function fileQuery() {
+  const n = untracked(notes);
+  const q = untracked(query).trim();
+  if (!n || !q || untracked(todoMode)) return;
+  const known = new Set(untracked(allNotes).map((m) => m.title.toLowerCase()));
+  let filed;
+  try {
+    filed = fileQuickNote(n, q, { inbox: t("voice.inbox"), when: whenOptions(), now: new Date() });
+  } catch (error) {
+    notice.set(
+      errorCode(error) === "ERR_JOT_LOCKED"
+        ? t("capture.locked")
+        : t("capture.failed", { error: errorMessage(error) }),
+    );
+    return;
+  }
+  const message = filed.kind === "todo" ? t("capture.added_todo", { when: filed.label }) : t("capture.added_inbox", { note: filed.note });
+  batch(() => {
+    setQuery("");
+    // The last thing done is what the footer offers to undo.
+    trashed.set([]);
+    filedQuery.set({ message, lines: filed.lines, query: q, created: !known.has(filed.note.toLowerCase()) });
+    refresh();
+  });
+  clearTimeout(trashTimer);
+  restartFiledCountdown();
+}
+
+/** Undo (⌘Z, or the footer's button) while "Added to Inbox" shows: the lines go from the note, and what was typed comes back to an empty field. */
+export function undoFiled() {
+  const n = untracked(notes);
+  const filed = untracked(filedQuery);
+  if (!n || !filed) return;
+  filedQuery.set(null);
+  clearTimeout(filedTimer);
+  const lines = filed.lines;
+  if (!lines) {
+    notice.set(t("capture.undo_failed"));
+    return;
+  }
+  try {
+    n.removeLines(lines.note, lines.line, lines.text);
+    // A note the filing made, empty again: it goes too (nothing is in it).
+    if (filed.created && n.read(lines.note)?.body.trim() === "") n.delete(lines.note);
+  } catch {
+    // The note changed meanwhile (or was locked): it stays as it is.
+    notice.set(t("capture.undo_failed"));
+    return;
+  }
+  refresh();
+  if (!untracked(query)) setQuery(filed.query);
+}
+
+/** "Added to Inbox" stays `T.timing.undoFor` after the filing, then the footer and ⌘Z are theirs again. */
+function restartFiledCountdown() {
+  clearTimeout(filedTimer);
+  filedCountdown.update((c) => c + 1);
+  filedTimer = setTimeout(() => {
+    filedTimer = undefined;
+    filedQuery.set(null);
   }, T.timing.undoFor);
 }
 

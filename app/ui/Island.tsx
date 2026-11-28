@@ -8,7 +8,9 @@
 // falling out of the notch and ringing, a halo pulsing around it while it
 // waits). A quick note said
 // anywhere (the double press of ⌥ held) opens it as dictation: a breathing
-// dot and the words as they come, then where they were filed. Everything
+// dot and the words as they come, then where they were filed; text
+// captured from another app (the capture shortcut) opens it the same way,
+// saying where it went (or that nothing was selected). Everything
 // else passes through it: its window takes no clicks unless an AI app's
 // write, a reminder (or a refused microphone, which opens the settings)
 // shows.
@@ -39,12 +41,21 @@ type WriteEvent = { kind: "write"; action: AgentAction; title: string; agent: st
 /** What the island says. */
 type IslandEvent = WriteEvent | { kind: "remind"; todo: Todo } | { kind: "dictate" };
 
-/** A quick note's dictation: listening (the words so far), filed, or failed. */
+/**
+ * A quick note's dictation: listening (the words so far), filed, or failed; or a capture of another app's selection:
+ * captured (its first line, the inbox, the app), or missed (nothing selected, no Accessibility permission, the inbox
+ * locked, or the write failed).
+ */
 export type Dictation =
   | { phase: "listening"; text: string }
   | { phase: "filed"; text: string; where: "inbox"; note: string }
   | { phase: "filed"; text: string; where: "todo"; label: string }
-  | { phase: "failed"; error: SpeechErrorCode | "empty" };
+  | { phase: "failed"; error: SpeechErrorCode | "empty" }
+  | { phase: "captured"; text: string; note: string; app: string | null }
+  | { phase: "missed"; reason: CaptureMiss };
+
+/** Why a capture filed nothing. */
+export type CaptureMiss = "nothing" | "access" | "locked" | "failed";
 
 const dictation = signal<Dictation>({ phase: "listening", text: "" });
 
@@ -180,13 +191,33 @@ export function updateDictation(text: string) {
 }
 
 /** The quick note was filed (or failed): the island says where (or why), then closes. */
-export function settleDictation(result: Exclude<Dictation, { phase: "listening" }>) {
+export function settleDictation(result: Extract<Dictation, { phase: "filed" | "failed" }>) {
   if (untracked(current)?.kind !== "dictate") return;
   morphNext(T.spring.drop);
   dictation.set(result);
   done.set(result.phase === "filed");
   clearTimers();
   later(result.phase === "filed" ? FILED_FOR : result.error === "not-allowed" ? DENIED_FOR : FAILED_FOR, close);
+}
+
+/**
+ * The capture shortcut filed another app's selection (or found none): the island opens on where it went (or why
+ * not), as a quick note's does once filed, and closes. A quick note being said keeps the island.
+ */
+export function showCapture(result: Extract<Dictation, { phase: "captured" | "missed" }>) {
+  const showing = untracked(current);
+  if (showing?.kind === "dictate" && untracked(dictation).phase === "listening") return;
+  if (showing && showing.kind !== "dictate") queue.unshift(showing);
+  dictation.set(result);
+  if (showing?.kind !== "dictate") {
+    queue.unshift({ kind: "dictate" });
+    next();
+  } else {
+    morphNext(T.spring.drop);
+  }
+  done.set(result.phase === "captured");
+  clearTimers();
+  later(result.phase === "captured" ? FILED_FOR : FAILED_FOR, close);
 }
 
 /** The quick note was dropped (another key pressed while ⌥ was held): the island closes, saying nothing. */
@@ -1575,8 +1606,12 @@ function textWidth(text: string): number {
 function DictationContent() {
   const ok = createAnimatedValue(0);
   const d = dictation;
+  /** The words are in: a check pops in. */
+  const settled = () => d().phase === "filed" || d().phase === "captured";
+  /** From another app's selection, not said: a quote, not a microphone. */
+  const captured = () => d().phase === "captured" || d().phase === "missed";
   effect(() => {
-    if (d().phase !== "filed") {
+    if (!settled()) {
       ok.set(0);
     } else if (reduceMotion()) {
       void fadeTo(ok, 1, 160);
@@ -1587,16 +1622,19 @@ function DictationContent() {
   });
   const failed = () => {
     const now = d();
-    return now.phase === "failed" ? now.error : null;
+    return now.phase === "failed" ? now.error : now.phase === "missed" ? now.reason : null;
   };
   const words = () => {
     const now = d();
+    if (now.phase === "missed") return t(`capture.island.${now.reason}_hint`);
     return now.phase === "failed" ? "" : now.text;
   };
   const label = () => {
     const now = d();
     if (now.phase === "listening") return t("voice.island.listening");
     if (now.phase === "failed") return t(now.error === "empty" ? "voice.error.empty" : `voice.error.${now.error}`);
+    if (now.phase === "missed") return t(`capture.island.${now.reason}`);
+    if (now.phase === "captured") return now.app ? t("capture.island.saved_from", { app: now.app, note: now.note }) : t("voice.island.inbox", { note: now.note });
     return now.where === "todo" ? t("voice.island.todo") : t("voice.island.inbox", { note: now.note });
   };
   const overflows = () => d().phase === "listening" && textWidth(words()) > TEXT_ROOM;
@@ -1614,11 +1652,11 @@ function DictationContent() {
             : `radial-gradient(circle at 35% 30%, ${token("ring")}, ${token("primary")} 70%)`,
         }}
       >
-        <If when={failed()} else={<If when={d().phase === "listening"} else={<Icon name="mic" size={23} tint={token("on-accent")} />}>
+        <If when={failed()} else={<If when={d().phase === "listening"} else={<Icon name={captured() ? "quote" : "mic"} size={23} tint={token("on-accent")} />}>
           <Breathing testID="island-pulse" size={30} color={token("on-accent")} accessibilityLabel={t("voice.listening")} />
         </If>}>
           <View class="items-center justify-center bg-island-fill" style={{ width: 46, height: 46, borderRadius: 23 }}>
-            <Icon name="mic" size={23} tint={token("island-muted")} />
+            <Icon name={captured() ? "quote" : "mic"} size={23} tint={token("island-muted")} />
           </View>
         </If>
       </View>
@@ -1652,11 +1690,11 @@ function DictationContent() {
             maskImage: overflows() ? "linear-gradient(to right, transparent 0%, black 22%)" : undefined,
           }}
         >
-          {failed() ? (failed() === "not-allowed" ? t("voice.island.open_settings") : t("voice.island.try_again")) : words() || " "}
+          {d().phase === "missed" ? words() : failed() ? (failed() === "not-allowed" ? t("voice.island.open_settings") : t("voice.island.try_again")) : words() || " "}
         </Text>
       </View>
       <View class="items-center justify-center" style={{ width: 35, height: 35 }}>
-        <If when={d().phase === "filed"}>
+        <If when={settled()}>
           <View class="items-center justify-center bg-ok" style={{ width: 30, height: 30, borderRadius: 15, transform: [{ scale: ok }], opacity: ok }}>
             <Icon name="check" size={18} tint={token("on-accent")} />
           </View>

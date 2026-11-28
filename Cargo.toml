@@ -54,6 +54,7 @@ tempfile = "3"
 objc2 = "0.6.5"
 block2 = "0.6.2"
 objc2-foundation = { workspace = true, features = [
+  "NSArray",
   "NSDictionary",
   "NSFileManager",
   "NSObject",
@@ -65,6 +66,9 @@ objc2-app-kit = { version = "0.3.2", default-features = false, features = [
   "std",
   "block2",
   "NSEvent",
+  "NSPasteboard",
+  "NSPasteboardItem",
+  "NSRunningApplication",
   "NSWorkspace",
 ] }
 

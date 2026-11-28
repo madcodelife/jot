@@ -1,7 +1,8 @@
 // Jot's settings: each a signal, kept in NSH's Storage under its own key
 // (`jot.*`), and applied the moment it changes: the language (`setLocale`),
 // the appearance and the theme, the reminders' channels and their default
-// time, dictation's hold key and language, and Jot's sound effects. The notes folder is the store's (`jot.dir`, `app/store.ts`).
+// time, dictation's hold key and language, Jot's sound effects, and the
+// shortcut that captures the selection of any app. The notes folder is the store's (`jot.dir`, `app/store.ts`).
 // Whether AI apps may move notes to the Trash and rewrite them lives in a file `jot-mcp` reads too (`AiAccess`).
 import { batch, signal, Storage, untracked } from "nsh";
 import { setLocale } from "nsh/i18n";
@@ -23,6 +24,7 @@ export const KEYS = {
   holdToTalk: "jot.voice.hold",
   speechLanguage: "jot.voice.language",
   soundEffects: "jot.soundEffects",
+  captureShortcut: "jot.capture.shortcut",
 } as const;
 
 /** The language Jot shows in. */
@@ -51,6 +53,12 @@ export const SPEECH_LANGUAGES = [
 ] as const;
 export type SpeechLanguageChoice = "auto" | (typeof SPEECH_LANGUAGES)[number]["value"];
 
+/** The global shortcut that files the text selected in any app in the inbox (`keymap`'s form, "ctrl+alt+c"); `null`, off (the default). */
+export const captureShortcut = signal<string | null>(null);
+
+/** The settings' recorder waits for the capture shortcut's new keys: the shortcut is given back meanwhile, so they reach it. */
+export const recordingCapture = signal(false);
+
 /** AI apps may move notes to the Trash and rewrite whole notes (`trash_note`, `replace_note`). Off until the user turns it on. */
 export const aiTrashAndRewrite = signal(false);
 
@@ -65,7 +73,7 @@ const flag = (v: string | null, fallback: boolean) => (v === null ? fallback : v
 
 /** Reads the stored settings and applies them, before the app shows anything. */
 export async function loadSettings() {
-  const [lang, look, palette, notify, island, time, hold, speech, effects] = await Promise.all([
+  const [lang, look, palette, notify, island, time, hold, speech, effects, capture] = await Promise.all([
     Storage.getItem(KEYS.language),
     Storage.getItem(KEYS.appearance),
     Storage.getItem(KEYS.theme),
@@ -75,6 +83,7 @@ export async function loadSettings() {
     Storage.getItem(KEYS.holdToTalk),
     Storage.getItem(KEYS.speechLanguage),
     Storage.getItem(KEYS.soundEffects),
+    Storage.getItem(KEYS.captureShortcut),
   ]);
   batch(() => {
     if (isLanguage(lang)) language.set(lang);
@@ -86,6 +95,7 @@ export async function loadSettings() {
     holdToTalk.set(flag(hold, true));
     if (isSpeechLanguage(speech)) speechLanguage.set(speech);
     soundEffectsOn.set(flag(effects, true));
+    captureShortcut.set(capture || null);
     aiTrashAndRewrite.set(AiAccess.allowsTrashAndRewrite());
   });
   applyLanguage(untracked(language));
@@ -157,6 +167,13 @@ export function setHoldToTalk(on: boolean) {
 export function setSoundEffects(on: boolean) {
   soundEffectsOn.set(on);
   void Storage.setItem(KEYS.soundEffects, on ? "1" : "0");
+}
+
+/** Sets the capture shortcut (`null` turns it off); App.tsx registers it at once. */
+export function setCaptureShortcut(value: string | null) {
+  captureShortcut.set(value);
+  if (value) void Storage.setItem(KEYS.captureShortcut, value);
+  else void Storage.removeItem(KEYS.captureShortcut);
 }
 
 export function setSpeechLanguage(value: SpeechLanguageChoice) {

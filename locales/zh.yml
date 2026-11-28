@@ -219,6 +219,11 @@ settings:
     grant: 去授权…
     fallback: 备用快捷键
     footnote: 连按两下 %{key} 需要在「隐私与安全性 › 辅助功能」里允许 Jot；不可用时用备用快捷键呼出。
+    capture: 收录选中的文字
+    capture_hint: 把任何应用里选中的文字记进收件箱，附上来自哪个应用
+    capture_taken: 这个快捷键已被其他应用占用，请换一个。
+    capture_record: 录制快捷键
+    capture_prompt: 请按下快捷键
   voice:
     hold: 按住 %{key} 说话
     hold_hint: 在 Jot 里按住 %{key} 说话；在任何应用里连按两下 %{key} 并按住，随手记一句。
@@ -335,6 +340,25 @@ voice:
     unavailable: 这台设备上用不了语音识别
     failed: 没能识别出来
 
+capture:
+  # 从其他应用收录的文字在收件箱里注明来源：「来自 Safari」。
+  from: 来自 %{app}
+  added_inbox: 已记进%{note}
+  added_todo: 已加待办 · %{when}
+  failed: 没能记下：%{error}
+  locked: 要记进的笔记已锁定，请先解锁。
+  undo_failed: 没能撤销：笔记已经改过了。
+  island:
+    saved_from: 来自 %{app} · 已记进%{note}
+    nothing: 没有选中文字
+    nothing_hint: 先选中一段文字，再按一次快捷键
+    access: Jot 需要辅助功能权限
+    access_hint: 在系统设置里允许 Jot 后再试
+    locked: 笔记已锁定
+    locked_hint: 在 Jot 里解锁后再试
+    failed: 没能记下选中的文字
+    failed_hint: 再试一次
+
 actions:
   label: 操作
   filter: 搜索操作…
@@ -352,6 +376,7 @@ actions:
   copied: 已复制
   create: 新建
   create_titled: 新建「%{title}」
+  file: 记进收件箱
   todos: 查看待办
   open_note: 打开笔记
   tick: 勾选

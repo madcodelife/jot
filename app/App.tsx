@@ -9,18 +9,21 @@
 // Dictation: ⌥ held in the panel (or its microphones) types into the field
 // or the open note (app/ui/Panel.tsx, app/ui/Paper.tsx); the double press
 // of ⌥ held anywhere says a quick note, which the island shows and files
-// (below).
+// (below). The capture shortcut (Settings, off by default) files the text
+// selected in any app in the inbox, and the island says so.
 import { computed, effect, mount, Notifications, platform, untracked } from "nsh";
 import { t } from "nsh/i18n";
 import { GlobalShortcut, Tray } from "nsh/desktop";
-import { Summon, type DueEvent } from "jot/native";
+import { Capture, Summon, type DueEvent } from "jot/native";
 import { tn, todoKeyword } from "./i18n";
-import { holdToTalk, islandOn, loadSettings, notificationsOn, whenOptions } from "./settings";
-import { fileQuickNote } from "./quicknote";
+import { captureShortcut, recordingCapture, holdToTalk, islandOn, loadSettings, notificationsOn, whenOptions } from "./settings";
+import { fileCapture, fileQuickNote } from "./quicknote";
 import { cancelVoice, detectSpeech, listening, speechAvailable, startVoice, stopVoice, type VoiceSink } from "./voice";
 import {
   allNotes,
+  captureTaken,
   clampSelection,
+  errorCode,
   firstRun,
   notice,
   now,
@@ -35,7 +38,7 @@ import {
   toggle,
   trusted,
 } from "./store";
-import { dismissDictation, IslandWindow, settleDictation, showAgentActivity, showDictation, showReminder, updateDictation } from "./ui/Island";
+import { dismissDictation, IslandWindow, settleDictation, showAgentActivity, showCapture, showDictation, showReminder, updateDictation, type CaptureMiss } from "./ui/Island";
 import { PanelWindow } from "./ui/Panel";
 import { openSettings, SettingsWindow } from "./ui/Settings";
 import { T } from "./ui/tokens";
@@ -127,6 +130,51 @@ function endQuickNote(event: { cancelled: boolean }) {
   else stopVoice();
 }
 
+/**
+ * The capture shortcut: the text selected in the app in front goes to the inbox, quoted under the time and the app's
+ * name (app/quicknote.ts), and the island says where; or that nothing was selected. Reading another app's selection
+ * needs the Accessibility permission, which it asks for when it is missing.
+ */
+async function captureSelection() {
+  const miss = (reason: CaptureMiss) => {
+    if (hasIsland) showCapture({ phase: "missed", reason });
+  };
+  if (!Summon.isTrusted()) {
+    Summon.requestTrust();
+    return miss("access");
+  }
+  const selected = await Capture.selection();
+  const n = untracked(notes);
+  if (!selected) return miss("nothing");
+  if (!n) return miss("failed");
+  try {
+    const from = selected.app ? t("capture.from", { app: selected.app }) : null;
+    const filed = fileCapture(n, selected, { inbox: t("voice.inbox"), from, now: new Date() });
+    if (!filed) return miss("nothing");
+    refresh();
+    if (hasIsland) showCapture({ phase: "captured", text: filed.text, note: filed.note, app: selected.app ?? null });
+  } catch (error) {
+    miss(errorCode(error) === "ERR_JOT_LOCKED" ? "locked" : "failed");
+  }
+}
+
+/** The capture shortcut as the settings have it: registered system-wide, the one before given back (and while the settings record new keys). */
+function watchCaptureShortcut() {
+  let registered: string | null = null;
+  effect(() => {
+    const keys = recordingCapture() ? null : captureShortcut();
+    untracked(() => {
+      if (registered) GlobalShortcut.unregister(registered);
+      registered = keys;
+      captureTaken.set(false);
+      if (!keys) return;
+      void GlobalShortcut.register(keys, () => void captureSelection()).then((ok) => {
+        if (registered === keys) captureTaken.set(!ok);
+      });
+    });
+  });
+}
+
 function App() {
   // Jot's sound effects decode ahead, so the island plays an AI app's write at once (app/sounds.ts).
   loadSounds();
@@ -149,8 +197,9 @@ function App() {
   // Pressing a reminder's notification opens the to-do view.
   Notifications.on("press", () => summon({ query: todoKeyword() }));
 
-  // The summon keys.
+  // The summon keys, and the capture shortcut once the settings say which.
   listenToDoubleTap();
+  watchCaptureShortcut();
   if (!untracked(trusted)) void useFallbackShortcut();
   // The permission comes from System Settings while Jot runs: look again now and then until it does.
   const trustPoll = setInterval(() => {

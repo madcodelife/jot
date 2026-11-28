@@ -5,7 +5,8 @@
 // note's version history takes the panel's body at a note's width (the open
 // note stays under it, hidden, with its undo).
 // Holding ⌥ (or the field's microphone) dictates into the field, or into
-// the open note when it has the focus.
+// the open note when it has the focus; ⌥↩ files what is typed in the field
+// as a quick note (the inbox, or a to-do when it says a time).
 import { Animated, computed, createAnimatedValue, effect, keymap, reduceMotion, signal, Text, token, untracked, View, type AnimatedValue, type InputRef } from "nsh";
 import { Button, Input } from "nsh/base";
 import { t } from "nsh/i18n";
@@ -32,15 +33,19 @@ import {
   editingInPlace,
   undoTrash,
   binName,
+  fileQuery,
+  filedCountdown,
+  filedQuery,
+  undoFiled,
 } from "../store";
-import { actionShortcuts, actionsReturn, actionsTarget, closeActions, filteredActions, primaryAction, runShortcut, toggleActions, type Action } from "../actions";
+import { actionShortcuts, actionsReturn, actionsTarget, closeActions, fileFromFooter, filteredActions, primaryAction, runShortcut, toggleActions, type Action } from "../actions";
 import { ActionPanel, actionsHeight } from "./ActionPanel";
 import { DuePicker } from "./DuePicker";
 import { emojiInPanel, EmojiPane, emojiPaneHeight, EmojiPopover } from "./Emoji";
 import { duePicker } from "../due";
 import { closeHistory, historyShown, moveVersion, restoreSelected } from "../history";
 import { HistoryView } from "./HistoryView";
-import { Icon } from "./icons";
+import { Icon, type IconName } from "./icons";
 import { fadeTo, springConfig } from "./motion";
 import { NoteList, noteListHeight } from "./NoteList";
 import { dictateIntoNote, Paper, toggleTaskAtCaret } from "./Paper";
@@ -276,10 +281,31 @@ function Panel(props: { opacity: AnimatedValue; lift: AnimatedValue; scale: Anim
     const stop = keymap.bind(Object.fromEntries(keys.map((k) => [k, () => runShortcut(k)])), { when: "always" });
     return stop;
   });
-  // ⌘Z takes the last trashed note back while "Moved to the trash" shows; then it is the field's undo again.
+  // ⌘Z takes the last trashed note back while "Moved to the trash" shows, and what ⌥↩ filed while "Added to
+  // Inbox" does; then it is the field's undo again.
   effect(() => {
     if (!trashed().length || editing() || editingInPlace() || historyShown()) return;
     const stop = keymap.bind(T.keys.undoShortcut, () => undoTrash(), { when: "always" });
+    return stop;
+  });
+  effect(() => {
+    if (!filedQuery() || trashed().length || editing() || editingInPlace()) return;
+    const stop = keymap.bind(T.keys.undoShortcut, () => undoFiled(), { when: "always" });
+    return stop;
+  });
+  // ⌥↩ in the field files what is typed (the to-do view's word excepted, `fileQuery`); the note's text keeps the
+  // key, and so do a title being renamed, the reminder time picker and dictation.
+  effect(() => {
+    if (editingInPlace() || duePicker() || listening()) return;
+    if (editing() && !fieldFocused()) return;
+    const stop = keymap.bind(
+      T.keys.file,
+      () => {
+        if (untracked(actionsTarget)) closeActions();
+        fileQuery();
+      },
+      { when: "always" },
+    );
     return stop;
   });
   // The arrow keys move the selection, except in the note's text, where they move the caret, a title being
@@ -443,7 +469,7 @@ function EmptyNotes() {
  * Raycast's footer, floating on the glass with no rule above it: on the left a round button to the settings (with
  * a notice or "Copied" beside it while one shows, else a downloaded update's restart), on the right a capsule of what
  * Return does to the row in focus and the action panel's key, each pressable. While dictating, how it ends; after a
- * note went to the trash, "Moved to the Trash" with Undo.
+ * note went to the trash, "Moved to the Trash" with Undo; after ⌥↩ filed the query, where it went with Undo.
  */
 function Footer() {
   const message = () => folderError() ?? notice();
@@ -459,49 +485,18 @@ function Footer() {
           <If
             when={trashed().length > 0}
             else={
-              <>
-                <Button
-                  testID="footer-settings"
-                  accessibilityLabel={t("tray.settings")}
-                  onPress={() => openSettings()}
-                  class="items-center justify-center bg-glass-fg/5 border border-glass-fg/10 hover:bg-glass-fg/10 active:opacity-70"
-                  style={{ width: FOOTER_CONTROL, height: FOOTER_CONTROL, borderRadius: FOOTER_CONTROL / 2, flexShrink: 0 }}
-                >
-                  <Icon name="gear" size={16} tint={token("glass-muted")} />
-                </Button>
-                <If
-                  when={message()}
-                  else={
-                    <If when={flash()} else={<UpdateReady />}>
-                      {(f) => (
-                        <Text testID="footer-status" class="text-glass-muted" style={{ numberOfLines: 1, fontSize: T.type.meta, flexShrink: 1 }}>
-                          {f()}
-                        </Text>
-                      )}
-                    </If>
-                  }
-                >
-                  {(m) => (
-                    <Text testID="notice" class="text-late" style={{ numberOfLines: 1, fontSize: T.type.meta, flexShrink: 1 }}>
-                      {m()}
-                    </Text>
-                  )}
-                </If>
-                <View class="flex-1" />
-                <View
-                  testID="footer-actions"
-                  class="flex-row items-center bg-glass-fg/5 border border-glass-fg/10"
-                  style={{ height: FOOTER_CONTROL, gap: 2, paddingHorizontal: 3, borderRadius: Math.min(T.radius.chip, FOOTER_CONTROL / 2), flexShrink: 0 }}
-                >
-                  <If when={primaryAction()}>
-                    {(primary) => <FooterAction testID="footer-primary" label={primary().label} keys={primary().keys} main onPress={() => primary().run()} />}
-                  </If>
-                  <FooterAction testID="footer-actions-key" label={t("keys.actions")} keys={keyCaps(T.keys.actions)} onPress={() => toggleActions()} />
-                </View>
-              </>
+              <If when={filedQuery()} else={<FooterBar />}>
+                {(filed) => <UndoBar id="filed" icon="check" message={filed().message} countdown={filedCountdown} onUndo={() => undoFiled()} />}
+              </If>
             }
           >
-            <TrashBar />
+            <UndoBar
+              id="trash"
+              icon="trash"
+              message={tn("trash.moved", trashed().length, { title: trashed()[trashed().length - 1]?.title ?? "", more: trashed().length - 1, bin: binName() })}
+              countdown={trashCountdown}
+              onUndo={() => undoTrash()}
+            />
           </If>
         }
       >
@@ -536,6 +531,56 @@ function Footer() {
         </View>
       </If>
     </View>
+  );
+}
+
+/** The footer as it usually is: the settings' button with a notice, "Copied" or a ready update beside it, and the capsule of actions. */
+function FooterBar() {
+  const message = () => folderError() ?? notice();
+  return (
+    <>
+      <Button
+        testID="footer-settings"
+        accessibilityLabel={t("tray.settings")}
+        onPress={() => openSettings()}
+        class="items-center justify-center bg-glass-fg/5 border border-glass-fg/10 hover:bg-glass-fg/10 active:opacity-70"
+        style={{ width: FOOTER_CONTROL, height: FOOTER_CONTROL, borderRadius: FOOTER_CONTROL / 2, flexShrink: 0 }}
+      >
+        <Icon name="gear" size={16} tint={token("glass-muted")} />
+      </Button>
+      <If
+        when={message()}
+        else={
+          <If when={flash()} else={<UpdateReady />}>
+            {(f) => (
+              <Text testID="footer-status" class="text-glass-muted" style={{ numberOfLines: 1, fontSize: T.type.meta, flexShrink: 1 }}>
+                {f()}
+              </Text>
+            )}
+          </If>
+        }
+      >
+        {(m) => (
+          <Text testID="notice" class="text-late" style={{ numberOfLines: 1, fontSize: T.type.meta, flexShrink: 1 }}>
+            {m()}
+          </Text>
+        )}
+      </If>
+      <View class="flex-1" />
+      <View
+        testID="footer-actions"
+        class="flex-row items-center bg-glass-fg/5 border border-glass-fg/10"
+        style={{ height: FOOTER_CONTROL, gap: 2, paddingHorizontal: 3, borderRadius: Math.min(T.radius.chip, FOOTER_CONTROL / 2), flexShrink: 0 }}
+      >
+        <If when={primaryAction()}>
+          {(primary) => <FooterAction testID="footer-primary" label={primary().label} keys={primary().keys} main onPress={() => primary().run()} />}
+        </If>
+        <If when={fileFromFooter()}>
+          {(file) => <FooterAction testID="footer-file" label={file().label} keys={file().keys} onPress={() => file().run()} />}
+        </If>
+        <FooterAction testID="footer-actions-key" label={t("keys.actions")} keys={keyCaps(T.keys.actions)} onPress={() => toggleActions()} />
+      </View>
+    </>
   );
 }
 
@@ -584,16 +629,16 @@ function FooterAction(props: { label: string; keys: readonly string[]; main?: bo
 }
 
 /**
- * "Moved to the trash" in the footer's place (the design's undo state): the title, Undo with its keys, and a
- * hairline along the bottom that runs out with the time left to undo.
+ * Something just done, in the footer's place, with Undo (the design's undo state): "Moved to the trash" and its
+ * title, or where ⌥↩ filed the query ("Added to Inbox"); Undo with its keys, and a hairline along the bottom that
+ * runs out with the time left to undo. `id` names its parts for tests (`trash-bar`, `trash-message`, `trash-undo`).
  */
-function TrashBar() {
-  const last = () => trashed()[trashed().length - 1];
+function UndoBar(props: { id: string; icon: IconName; message: string; countdown: () => number; onUndo: () => void }) {
   const left = createAnimatedValue(0);
   // The hairline runs out with the time left; with reduced motion it stays whole (no motion), and the app is
   // quiet meanwhile.
   effect(() => {
-    trashCountdown();
+    props.countdown();
     untracked(() => {
       left.set(0);
       if (reduceMotion()) return;
@@ -601,13 +646,13 @@ function TrashBar() {
     });
   });
   return (
-    <View testID="trash-bar" class="flex-1 flex-row items-center" style={{ gap: 10, height: "100%", paddingLeft: 10, paddingRight: 4 }}>
-      <Icon name="trash" size={15} tint={token("glass-fg")} opacity={0.7} />
-      <Text testID="trash-message" class="text-glass-fg" style={{ numberOfLines: 1, fontSize: T.type.meta, flexShrink: 1 }}>
-        {tn("trash.moved", trashed().length, { title: last()?.title ?? "", more: trashed().length - 1, bin: binName() })}
+    <View testID={`${props.id}-bar`} class="flex-1 flex-row items-center" style={{ gap: 10, height: "100%", paddingLeft: 10, paddingRight: 4 }}>
+      <Icon name={props.icon} size={15} tint={token("glass-fg")} opacity={0.7} />
+      <Text testID={`${props.id}-message`} class="text-glass-fg" style={{ numberOfLines: 1, fontSize: T.type.meta, flexShrink: 1 }}>
+        {props.message}
       </Text>
       <View class="flex-1" />
-      <PushButton testID="trash-undo" label={t("trash.undo")} primary onPress={() => undoTrash()} />
+      <PushButton testID={`${props.id}-undo`} label={t("trash.undo")} primary onPress={props.onUndo} />
       <Keycaps keys={T.keys.undo} />
       <View
         class="absolute bg-primary"

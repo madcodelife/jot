@@ -175,6 +175,23 @@ impl Notes {
         Err(failed(StoreError::AlreadyExists))
     }
 
+    /// Takes out the lines `text` spans from line `line` of the note
+    /// titled `title` (with the blank line `append` put before them), if
+    /// they are still exactly those: what was just filed, taken back.
+    /// Throws `ERR_JOT_CHANGED` when they are not, `ERR_JOT_NOT_FOUND`.
+    pub fn remove_lines(
+        &mut self,
+        title: String,
+        line: u32,
+        text: String,
+    ) -> Result<NoteMeta, JsError> {
+        let meta = self
+            .store
+            .remove_lines(&title, line as usize, &text)
+            .map_err(|e| store_error(e, format_args!("cannot change the note {title:?}")))?;
+        Ok(meta.into())
+    }
+
     /// Adds the to-do `- [ ] text` (with ` ⏰ due` when `due` is given,
     /// `"YYYY-MM-DDTHH:mm"` local time, and ` 🔁 every <repeat>` when
     /// `repeat` is: `"day"`, `"weekday"`, `"week"`, `"month"` or `"year"`)

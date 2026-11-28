@@ -277,6 +277,8 @@ export interface PlatformTokens {
     due: string;
     /** Pins or unpins the note in focus (no editor or panel key has it). */
     pin: string;
+    /** Files what is typed in the field as a quick note (Return with ⌥; no field or panel key has it). */
+    file: string;
   };
   /** Where notes live by default, relative to the home directory, and how the folder is shown. */
   folder: { path: string; shown: string };
@@ -434,6 +436,7 @@ const macos: PlatformTokens = {
     copyBody: "mod+shift+a",
     due: "mod+shift+d",
     pin: "mod+shift+p",
+    file: "alt+enter",
   },
   folder: { path: "Documents/Jot", shown: "~/Documents/Jot" },
   colors: null,
@@ -469,6 +472,7 @@ const windows: PlatformTokens = {
     copyBody: "mod+shift+a",
     due: "mod+shift+d",
     pin: "mod+shift+p",
+    file: "alt+enter",
   },
   folder: { path: "Documents\\Jot", shown: "Documents\\Jot" },
   colors: null,
@@ -504,6 +508,7 @@ const linux: PlatformTokens = {
     copyBody: "mod+shift+a",
     due: "mod+shift+d",
     pin: "mod+shift+p",
+    file: "alt+enter",
   },
   folder: { path: "Documents/Jot", shown: "~/Documents/Jot" },
   colors: null,
@@ -521,12 +526,72 @@ export function keyCaps(keystroke: string): string[] {
     ? { ctrl: "⌃", alt: "⌥", shift: "⇧", mod: "⌘" }
     : { ctrl: "Ctrl", alt: "Alt", shift: "Shift", mod: "Ctrl" };
   const keys: Record<string, string> = apple
-    ? { enter: "↩", escape: "esc", backspace: "⌫", delete: "⌦", up: "↑", down: "↓" }
-    : { enter: "Enter", escape: "Esc", backspace: "Backspace", delete: "Delete", up: "↑", down: "↓" };
+    ? { enter: "↩", escape: "esc", backspace: "⌫", delete: "⌦", up: "↑", down: "↓", left: "←", right: "→", space: "Space", tab: "⇥" }
+    : { enter: "Enter", escape: "Esc", backspace: "Backspace", delete: "Delete", up: "↑", down: "↓", left: "←", right: "→", space: "Space", tab: "Tab" };
   const mods = MODIFIERS.filter((m) => parts.includes(m) || (m === "mod" && parts.includes("cmd")));
   // Ctrl and mod are one key off Apple platforms.
   const shown = [...new Set(mods.map((m) => names[m]))];
   return [...shown, keys[key] ?? key.toUpperCase()];
+}
+
+/** The keys a recorded shortcut may end on, by their physical name (`KeyEvent.code`) when it is not a letter or a digit. */
+const CODE_KEYS: Record<string, string> = {
+  Space: "space",
+  Enter: "enter",
+  Tab: "tab",
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  Home: "home",
+  End: "end",
+  PageUp: "pageup",
+  PageDown: "pagedown",
+  Minus: "-",
+  Equal: "=",
+  BracketLeft: "[",
+  BracketRight: "]",
+  Backslash: "\\",
+  Semicolon: ";",
+  Quote: "'",
+  Comma: ",",
+  Period: ".",
+  Slash: "/",
+  Backquote: "`",
+};
+
+/**
+ * A key pressed, as a global shortcut (`keymap`'s form: `"ctrl+alt+c"`), for the settings' shortcut recorder: its
+ * modifiers, then the key the US layout names there (the physical key, so ⌥C is "alt+c", not "ç"). `null` for a
+ * modifier alone, a key no shortcut takes, or no ⌃, ⌥ or ⌘ held (Shift alone would take a letter from typing).
+ */
+export function keystrokeOf(event: { key: string; code: string; modifiers: { control: boolean; alt: boolean; shift: boolean; platform: boolean } }): string | null {
+  const { control, alt, shift, platform: meta } = event.modifiers;
+  if (!control && !alt && !meta) return null;
+  const code = event.code;
+  let key: string | null = null;
+  if (/^Key[A-Z]$/.test(code)) key = code.slice(3).toLowerCase();
+  else if (/^Digit\d$/.test(code)) key = code.slice(5);
+  else if (/^F([1-9]|1\d|2[0-4])$/.test(code)) key = code.toLowerCase();
+  else if (code in CODE_KEYS) key = CODE_KEYS[code];
+  // No physical name (synthetic input): the key it reports, when that is a plain one.
+  else if (!code && /^[a-z0-9]$/i.test(event.key)) key = event.key.toLowerCase();
+  if (!key) return null;
+  return [control && "ctrl", alt && "alt", shift && "shift", meta && "cmd", key].filter(Boolean).join("+");
+}
+
+/**
+ * A keystroke in one form, so two spellings of the same keys compare equal: modifiers in `keystrokeOf`'s order and
+ * names (`ctrl`, `alt`, `shift`, `cmd`; `mod` is ⌘ on Apple platforms, Ctrl elsewhere; `super`, `win`, `meta`,
+ * `command` are `cmd`), the key in lowercase.
+ */
+export function canonicalKeystroke(keystroke: string): string {
+  const parts = keystroke.toLowerCase().split("+");
+  const key = parts.pop() ?? "";
+  const apple = platform.os === "macos" || platform.os === "ios";
+  const alias: Record<string, string> = { control: "ctrl", option: "alt", opt: "alt", super: "cmd", win: "cmd", meta: "cmd", command: "cmd", mod: apple ? "cmd" : "ctrl" };
+  const mods = new Set(parts.map((p) => alias[p] ?? p));
+  return [...(["ctrl", "alt", "shift", "cmd"] as const).filter((m) => mods.has(m)), key].join("+");
 }
 
 /** The tokens of the platform Jot runs on (macOS's on any other). */

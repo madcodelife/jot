@@ -36,6 +36,7 @@ import { LANGUAGES, tn } from "../i18n";
 import {
   aiTrashAndRewrite,
   appearance,
+  captureShortcut,
   defaultTime,
   holdToTalk,
   islandOn,
@@ -43,10 +44,12 @@ import {
   notificationsOn,
   setAiTrashAndRewrite,
   setAppearance,
+  setCaptureShortcut,
   setDefaultTime,
   setHoldToTalk,
   setIsland,
   setLanguage,
+  recordingCapture,
   setNotifications,
   setSoundEffects,
   setSpeechLanguage,
@@ -59,11 +62,11 @@ import {
   type SpeechLanguageChoice,
 } from "../settings";
 import { PRIVACY_URL, speechAvailable, speechDenied } from "../voice";
-import { changeFolder, errorMessage, folderPath, folderShown, moveNotesTo, trusted } from "../store";
+import { captureTaken, changeFolder, errorMessage, folderPath, folderShown, moveNotesTo, trusted } from "../store";
 import { AUTOMATION_URL, importAppleNotes, importing, importProgress, importReport, progressText } from "../importing";
 import { checkForUpdates, downloading, manualUpdate, readyUpdate, restartToUpdate, runningVersion, updatePhase } from "../updates";
 import appIcon from "./app-icon.svg";
-import { FORM, Hint, MacSwitch, PopupButton, PushButton, TimeInput } from "./controls";
+import { FORM, Hint, MacSwitch, PopupButton, PushButton, ShortcutField, TimeInput } from "./controls";
 import { Icon, type IconName } from "./icons";
 import { fadeTo } from "./motion";
 import { fade, swatch, THEMES, type Appearance, type ThemeName } from "./themes";
@@ -584,6 +587,24 @@ function SummonPane() {
         </Row>
         <Row divider label={t("settings.summon.fallback")}>
           <Keys keys={T.keys.fallbackCaps} />
+        </Row>
+        <Row
+          divider
+          testID="settings-capture-row"
+          label={t("settings.summon.capture")}
+          hint={captureTaken() ? t("settings.summon.capture_taken") : t("settings.summon.capture_hint")}
+          hintTone={captureTaken() ? "late" : "muted"}
+        >
+          <ShortcutField
+            testID="settings-capture"
+            label={t("settings.summon.capture")}
+            placeholder={t("settings.summon.capture_record")}
+            prompt={t("settings.summon.capture_prompt")}
+            value={captureShortcut()}
+            onChange={setCaptureShortcut}
+            onRecording={(on) => recordingCapture.set(on)}
+            refuse={[T.keys.fallbackShortcut]}
+          />
         </Row>
       </Group>
       <Footnote>{t("settings.summon.footnote", { key })}</Footnote>
