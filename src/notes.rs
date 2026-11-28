@@ -4,7 +4,12 @@ use std::fmt::Display;
 use std::path::PathBuf;
 use std::time::UNIX_EPOCH;
 
-use jot_store::{ActivityTail, Icon, Resolution, Source, Store, StoreError, Trashed, Watcher};
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use jot_store::{
+    ActivityTail, Icon, Resolution, Source, Store, StoreError, Trashed, Watcher, decode_link,
+    is_image_name,
+};
 use nsh_core::element::io_code;
 use nsh_core::prelude::*;
 
@@ -572,6 +577,107 @@ impl Notes {
             })?;
         Ok(meta.into())
     }
+
+    /// Saves an image for the note titled `note` in the notes folder's
+    /// `attachments` folder (`<title> <yyyy-MM-dd HH.mm.ss>.png`, numbered
+    /// when taken) and returns the link to it for the note's Markdown
+    /// (`attachments/<name>`, spaces as `%20`). `image` is a base64 `data:`
+    /// URL of an image, as `Clipboard.readImage` gives it. Throws a
+    /// `TypeError` for anything else, `ERR_JOT_LOCKED` (nothing saved),
+    /// `ERR_JOT_NOT_FOUND`.
+    pub fn save_image(&mut self, note: String, image: String) -> Result<String, JsError> {
+        let (extension, bytes) = decode_image(&image).ok_or_else(|| {
+            JsError::Type("image must be a base64 `data:` URL of an image".to_owned())
+        })?;
+        let saved = self
+            .store
+            .save_attachment(
+                &note,
+                &bytes,
+                extension,
+                jiff::ZonedDateTime::now().datetime(),
+            )
+            .map_err(|e| store_error(e, format_args!("cannot add the image to {note:?}")))?;
+        Ok(saved.link)
+    }
+
+    /// Saves a copy of the image file `file` (a `file:` URL, as a drop or the
+    /// clipboard gives it, or a path) for the note titled `note`, as
+    /// `saveImage` does, keeping its extension; returns the link to it.
+    /// Throws a `TypeError` for a file that is no image (by its extension),
+    /// `ERR_JOT_LOCKED`, `ERR_JOT_NOT_FOUND`.
+    pub fn attach_file(&mut self, note: String, file: String) -> Result<String, JsError> {
+        let path = file_path(&file)
+            .filter(|path| is_image_name(&path.to_string_lossy()))
+            .ok_or_else(|| JsError::Type(format!("not an image file: {file:?}")))?;
+        let saved = self
+            .store
+            .attach_file(&note, &path, jiff::ZonedDateTime::now().datetime())
+            .map_err(|e| store_error(e, format_args!("cannot add the image to {note:?}")))?;
+        Ok(saved.link)
+    }
+
+    /// The image a note's relative link points to (`attachments/…`), as a
+    /// `data:` URL an `Image` shows; `null` when it is not on this Mac yet
+    /// (iCloud Drive is asked for it), is missing, is no image, or the link
+    /// leaves the notes folder.
+    pub fn image(&self, link: String) -> Result<Option<String>, JsError> {
+        let bytes = self
+            .store
+            .attachment(&link)
+            .map_err(|e| store_error(e, format_args!("cannot read the image {link:?}")))?;
+        Ok(bytes.map(|bytes| {
+            let mime = image_mime(&link);
+            format!("data:{mime};base64,{}", BASE64.encode(bytes))
+        }))
+    }
+}
+
+/// The extension and the bytes of a base64 `data:` URL of an image.
+fn decode_image(url: &str) -> Option<(&'static str, Vec<u8>)> {
+    let (header, data) = url.strip_prefix("data:")?.split_once(',')?;
+    let mime = header.strip_suffix(";base64")?;
+    let extension = match mime.to_ascii_lowercase().as_str() {
+        "image/png" => "png",
+        "image/jpeg" | "image/jpg" => "jpg",
+        "image/gif" => "gif",
+        "image/webp" => "webp",
+        "image/heic" => "heic",
+        "image/tiff" => "tiff",
+        "image/bmp" => "bmp",
+        _ => return None,
+    };
+    Some((extension, BASE64.decode(data.trim()).ok()?))
+}
+
+/// The media type of an image file, by its extension.
+fn image_mime(name: &str) -> &'static str {
+    let extension = name
+        .rsplit('.')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    match extension.as_str() {
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "heic" => "image/heic",
+        "tif" | "tiff" => "image/tiff",
+        "bmp" => "image/bmp",
+        _ => "image/png",
+    }
+}
+
+/// The path a `file:` URL (`file:///Users/a/b%20c.png`, `file://localhost/…`) or a plain absolute path names.
+fn file_path(file: &str) -> Option<PathBuf> {
+    let Some(rest) = file.strip_prefix("file://") else {
+        return file.starts_with('/').then(|| PathBuf::from(file));
+    };
+    let rest = rest.strip_prefix("localhost").unwrap_or(rest);
+    if !rest.starts_with('/') {
+        return None;
+    }
+    Some(PathBuf::from(decode_link(rest)?))
 }
 
 impl Notes {
@@ -898,7 +1004,32 @@ pub(crate) fn store_error(error: StoreError, doing: impl Display) -> JsError {
 
 #[cfg(test)]
 mod tests {
-    use super::{Notes, format_due, parse_due};
+    use super::{Notes, decode_image, file_path, format_due, image_mime, parse_due};
+
+    #[test]
+    fn images_from_the_clipboard_and_drops() {
+        let (extension, bytes) = decode_image("data:image/png;base64,iVBORw==").unwrap();
+        assert_eq!((extension, bytes.as_slice()), ("png", &b"\x89PNG"[..]));
+        assert_eq!(
+            decode_image("data:image/jpeg;base64,/9g=").unwrap().0,
+            "jpg"
+        );
+        assert!(decode_image("data:text/plain;base64,aGk=").is_none());
+        assert!(decode_image("data:image/png,raw").is_none());
+        assert!(decode_image("https://example.com/a.png").is_none());
+        assert_eq!(
+            file_path("file:///Users/a/B%20c.png").unwrap(),
+            std::path::PathBuf::from("/Users/a/B c.png")
+        );
+        assert_eq!(
+            file_path("file://localhost/tmp/a.png").unwrap(),
+            std::path::PathBuf::from("/tmp/a.png")
+        );
+        assert_eq!(file_path("file://host/tmp/a.png"), None);
+        assert_eq!(file_path("relative.png"), None);
+        assert_eq!(image_mime("attachments/a%20b.JPG"), "image/jpeg");
+        assert_eq!(image_mime("a.png"), "image/png");
+    }
 
     #[test]
     fn due_times() {

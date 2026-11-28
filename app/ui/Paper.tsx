@@ -26,18 +26,23 @@
 // put back is one edit of its text, which undo takes back.
 // A link to another note (`[[Title]]`) opens it with a ⌘-click, or ⌘↩ with
 // the caret in it; typing `[[` lists the notes' titles to complete it with.
-import { cleanup, computed, createAnimatedValue, effect, keymap, Notifications, signal, Text, token, untracked, View } from "nsh";
+// An image pasted (⌘V) or dropped on the note is saved in the notes folder's
+// `attachments` folder and linked at the caret (`![](attachments/…)`); the
+// note's images show as a strip of pictures under its text (the editor draws
+// none between lines), a press on one going to its line.
+import { cleanup, Clipboard, computed, createAnimatedValue, effect, Image, keymap, Notifications, Scroll, signal, Text, token, untracked, View } from "nsh";
 import { Button, Editor, type EditorCompletionRequest, type EditorDecoration, type EditorDefinitionRequest, type EditorPosition, type EditorRef, type EditorSelection } from "nsh/base";
 import { t } from "nsh/i18n";
 import { When, type Conflict } from "jot/native";
 import { caretOnTodo, openDuePicker, setEditorDue } from "../due";
 import { setEditorHistory } from "../history";
-import { codeBlocks, continuation, fenceMark, fencedLines, isQuote, lineMarks, linkKey, linkTyped, noteLinks, tableBlocks, tableMarks, tableSyntax, type Mark, type MarkKind } from "../markdown";
+import { codeBlocks, continuation, fenceMark, fencedLines, fileName, imageLinks, isQuote, lineMarks, linkKey, linkTyped, noteLinks, tableBlocks, tableMarks, tableSyntax, type Mark, type MarkKind } from "../markdown";
 import { whenOptions } from "../settings";
 import {
   allNotes,
   caretLink,
   emojiPicking,
+  errorCode,
   errorMessage,
   lastWritten,
   linkTitles,
@@ -126,6 +131,8 @@ const MARK_CLASS: Record<MarkKind, string> = {
   cell: "",
   head: "",
   rule: "",
+  // An image's chip is drawn by its label; its Markdown, shown, is syntax and words.
+  image: "",
 };
 
 /**
@@ -158,10 +165,20 @@ function labelLook(m: Mark): Pick<EditorDecoration, "labelClass" | "labelStyle">
     };
   }
   if (m.kind === "rule") return { labelClass: "bg-paper-fg/15", labelStyle: { width: m.width, height: 1 } };
+  // An image, drawn under the text: a faint chip of its words or its file's name.
+  if (m.kind === "image") {
+    return {
+      labelClass: `bg-paper-fg/7 text-paper-muted text-[${T.type.meta}px]`,
+      labelStyle: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: T.radius.chip, borderCurve: "continuous", maxWidth: TABLE_ROOM },
+    };
+  }
   // A fence's language, small; a bullet's `•`, muted.
   if (m.kind === "syntax" && m.label) return m.label === "•" ? { labelClass: "text-paper-muted" } : { labelClass: `text-paper-muted text-[${T.type.meta}px]` };
   return {};
 }
+
+/** The pictures under the note's text: their height, and the narrowest and widest one, in points. */
+const PICTURE = { height: 88, minWidth: 56, maxWidth: 220 };
 
 /** Selected text: ink, with no fill of its own over the selection's. */
 const SELECTED = "text-paper-fg bg-transparent";
@@ -468,6 +485,104 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
     return true;
   }
 
+  /** Puts links to saved images at the caret (over the selection), one per line, the caret after them. */
+  function insertImages(links: string[]) {
+    if (!editor || !links.length) return;
+    const body = untracked(text);
+    const sel = selection ?? { anchor: endOf(body), head: endOf(body) };
+    const [from, to] = before(sel.anchor, sel.head) ? [sel.anchor, sel.head] : [sel.head, sel.anchor];
+    const typed = links.map((link) => `![](${link})`).join("\n");
+    editor.edit([{ range: { start: from, end: to }, text: typed }]);
+    const end = after(from, typed);
+    editor.setSelections([{ anchor: end, head: end }]);
+  }
+
+  /** Saves images for the note through the store (`save` for each) and links them at the caret; a locked note takes none. */
+  function attach(saves: (() => string)[]) {
+    const links: string[] = [];
+    for (const one of saves) {
+      try {
+        links.push(one());
+      } catch (error) {
+        showNotice("message", errorCode(error) === "ERR_JOT_LOCKED" ? t("lock.image", { title }) : t("paper.image_failed", { error: errorMessage(error) }));
+        break;
+      }
+    }
+    insertImages(links);
+  }
+
+  /**
+   * ⌘V: an image on the clipboard (a screenshot, one copied from a page) or image files copied in Finder are saved for
+   * the note and linked at the caret; anything else is the editor's own paste. Only the clipboard's kinds are looked
+   * at (no paste) unless it holds an image.
+   */
+  async function paste() {
+    const n = untracked(notes);
+    let image = false;
+    try {
+      image = !!n && (await Clipboard.hasImage());
+    } catch {
+      image = false;
+    }
+    if (!image || !n) {
+      editor?.run("paste");
+      return;
+    }
+    // A file copied in Finder carries its icon as an image: the file is what is pasted.
+    const files = await Clipboard.readFiles().catch(() => [] as string[]);
+    const pictures = files.filter((f) => isImageFile(f));
+    if (files.length && !pictures.length) {
+      editor?.run("paste");
+      return;
+    }
+    if (pictures.length) {
+      attach(pictures.map((f) => () => n.attachFile(title, f)));
+      return;
+    }
+    const read = await Clipboard.readImage().catch((error: unknown) => {
+      showNotice("message", t("paper.image_failed", { error: errorMessage(error) }));
+      return null;
+    });
+    if (read) attach([() => n.saveImage(title, read.url)]);
+  }
+
+  /** Files dropped on the note: its images are saved and linked at the caret; other files are left alone. */
+  function dropFiles(uris: string[]) {
+    const n = untracked(notes);
+    const pictures = uris.filter((u) => isImageFile(u));
+    if (!n || !pictures.length) return;
+    attach(pictures.map((f) => () => n.attachFile(title, f)));
+    editor?.focus();
+  }
+
+  /** The note's images under its text: each one's line, its link and its picture (`null`: not here, or none). */
+  const pictureCache = new Map<string, string | null>();
+  const pictures = computed(() => {
+    revision();
+    const n = notes();
+    return imageLinks(text().split("\n")).map((image) => {
+      let src = pictureCache.get(image.target);
+      // One not on this Mac yet (or missing) is looked for again as the folder changes.
+      if (src === undefined || src === null) {
+        try {
+          src = n?.image(image.target) ?? null;
+        } catch {
+          src = null;
+        }
+        pictureCache.set(image.target, src);
+      }
+      return { line: image.line, target: image.target, alt: image.alt.trim() || fileName(image.target), src };
+    });
+  });
+
+  /** A press on a picture: the caret goes to the end of its line, where its Markdown shows. */
+  function goToPicture(line: number) {
+    if (!editor) return;
+    editor.focus();
+    placeCaret(editor, line, untracked(text));
+  }
+
+
   /** ⌘↩: the link the caret is in opens; else the caret's to-do ticks. */
   function actAtCaret() {
     const link = untracked(caretLink);
@@ -596,6 +711,12 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
   effect(() => {
     if (!onItem()) return;
     return keymap.bind("enter", pressReturn, { when: "always", repeat: true, overFocused: true });
+  });
+  // ⌘V is Jot's while the text has the focus: an image on the clipboard goes in as a saved file and its link; anything
+  // else is pasted by the editor (`paste`).
+  effect(() => {
+    if (!focused()) return;
+    return keymap.bind("mod+v", () => void paste(), { when: "always", overFocused: true });
   });
 
   /**
@@ -833,7 +954,12 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
   });
 
   return (
-    <View testID="paper" class={`flex-1 bg-paper ${fade()}`} style={{ borderRadius: T.radius.paper, borderCurve: "continuous", overflow: "hidden" }}>
+    <View
+      testID="paper"
+      class={`flex-1 bg-paper ${fade()}`}
+      style={{ borderRadius: T.radius.paper, borderCurve: "continuous", overflow: "hidden" }}
+      onFileDrop={({ uris }) => dropFiles(uris)}
+    >
       <View style={{ paddingTop: 30, paddingLeft: PAPER_X, paddingRight: PAPER_X }}>
         {/* Above the title, in the paper's top margin: faint until the pointer is on it. */}
         <If when={!readOnly()}>
@@ -1051,6 +1177,15 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
           else if (task.repeat && !task.done && position.column >= task.repeat.start && position.column <= task.repeat.end) pickDueAt(position.line);
         }}
       />
+      <If when={pictures().length > 0}>
+        <Scroll testID="paper-pictures" horizontal scrollbar={false} style={{ flexGrow: 0, flexShrink: 0 }}>
+          <View class="flex-row" style={{ gap: 8, paddingHorizontal: PAPER_X, paddingTop: 6, paddingBottom: PAPER_BOTTOM - 8 }}>
+            <Each of={pictures()} key={(p) => `${p.line}:${p.target}`}>
+              {(p) => <Picture src={p().src} alt={p().alt} onPress={() => goToPicture(p().line)} />}
+            </Each>
+          </View>
+        </Scroll>
+      </If>
       <If when={notice()}>
         {(n) => (
           <View class="absolute inset-x-0 items-center" style={{ bottom: 14, pointerEvents: "box-none" }}>
@@ -1156,6 +1291,48 @@ function selectTerm(editor: EditorRef, terms: readonly string[], text: string) {
   if (!found) return;
   editor.setSelections([{ anchor: found.start, head: found.end }]);
   editor.revealPosition(found.start, true);
+}
+
+/** Whether a dropped or copied file (a `file:` URL or a path) is an image, by its extension. */
+const isImageFile = (file: string) => /\.(png|jpe?g|gif|webp|heic|tiff?|bmp)$/i.test(file.split(/[?#]/)[0]);
+
+/** One of the note's images under its text, as tall as the others and as wide as its shape; a box of its name while it is not on this Mac (or missing). */
+function Picture(props: { src: string | null; alt: string; onPress: () => void }) {
+  const width = signal<number>(PICTURE.height);
+  return (
+    <Button
+      testID={`paper-picture:${props.alt}`}
+      accessibilityLabel={t("paper.picture_label", { name: props.alt })}
+      class="active:opacity-70"
+      style={{ borderRadius: T.radius.action, borderCurve: "continuous", overflow: "hidden" }}
+      onPress={props.onPress}
+    >
+      <If
+        when={props.src}
+        else={
+          <View class="bg-paper-fg/7 items-center justify-center" style={{ width: PICTURE.height * 1.4, height: PICTURE.height, padding: 8, gap: 4 }}>
+            <Icon name="image" size={16} tint={token("paper-muted")} />
+            <Text class="text-paper-muted" style={{ fontSize: T.type.meta, numberOfLines: 2, textAlign: "center" }}>
+              {props.alt}
+            </Text>
+          </View>
+        }
+      >
+        {(src) => (
+          <Image
+            src={src()}
+            accessible={false}
+            style={{ width: width(), height: PICTURE.height, objectFit: "cover", pointerEvents: "none" }}
+            onLoad={({ size }) => {
+              if (size.width > 0 && size.height > 0) {
+                width.set(Math.min(PICTURE.maxWidth, Math.max(PICTURE.minWidth, (PICTURE.height * size.width) / size.height)));
+              }
+            }}
+          />
+        )}
+      </If>
+    </Button>
+  );
 }
 
 /** Puts the caret at the end of `line` and scrolls to it. */

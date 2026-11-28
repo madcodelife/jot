@@ -31,16 +31,18 @@ you share the notebook with your AI apps (Claude, Cursor, Codex, …), so they c
    the title in the link colour, and a ⌘-click or ⌘↩ on it opens that note, making it if there is none yet (such a
    link is muted until then). Typing `[[` lists the notes' titles to pick from. Renaming a note updates the links to
    it in every note, but in locked ones, which Jot says. There are no backlinks.
-6. Notes an AI app wrote carry its name in the list (Claude, Cursor, …); while the app is open, new notes appear
+6. A screenshot or an image pasted (⌘V) or dropped into a note is saved beside the notes and linked from it; the
+   note's images show as pictures under its text, and a press on one goes to its line.
+7. Notes an AI app wrote carry its name in the list (Claude, Cursor, …); while the app is open, new notes appear
    immediately.
-6. A note the user comes back to often can be pinned (⌘K → "Pin", or ⇧⌘P): with nothing typed, pinned notes come
+8. A note the user comes back to often can be pinned (⌘K → "Pin", or ⇧⌘P): with nothing typed, pinned notes come
    first under "Pinned", however old, each with a small pin; a search ranks them as any other. A locked note can be
    neither pinned nor unpinned.
-7. Jotting something down needs no note open. Double-press and hold ⌥ in any app and say it; or type it in the field
+9. Jotting something down needs no note open. Double-press and hold ⌥ in any app and say it; or type it in the field
    and press ⌥↩, and the panel stays for the next. It goes where a quick thought belongs: a to-do with its reminder
    when it says a time ("明天 9 点交房租"), else a line of the Inbox note with the time (`- 14:30 buy a keyboard`).
    The footer says where, with Undo.
-8. Text selected in any app goes to the Inbox with a shortcut the user records in Settings (off by default): quoted
+10. Text selected in any app goes to the Inbox with a shortcut the user records in Settings (off by default): quoted
    under the time and the app it came from ("from Safari"), never read for a time; the notch island confirms it, or
    says nothing was selected. Jot reads the selection through Accessibility, the permission the double press of ⌥
    already has.
@@ -94,6 +96,10 @@ Not doing: projects, priorities, tag-style contexts, complex recurrence rules, a
 - YAML frontmatter at the top records the source: `source: claude`, `source: cursor`, `source: "agent:<name>"`. Notes
   the user writes get none, and a `source` the user wrote (a clipped page's URL) still means the user. A locked note
   also has `locked: true` (below), a pinned one `pinned: true`, so a pin travels with the note too.
+- Images live in the folder's `attachments` folder, named after their note and when they came in, and a note links to
+  them with plain relative Markdown (`![](attachments/…)`), so other editors show them too. The folder is not a note;
+  moving the notes into iCloud Drive takes it along. A locked note takes no image. Moving a note to the Trash leaves
+  its images (no clean-up yet). Images on the web are not fetched.
 - Jot does no syncing of its own; iCloud Drive, Dropbox or Syncthing handle it. Settings can move the notes into
   iCloud Drive in one step (asking first; nothing there is overwritten). A synced folder must never lose a note:
   one iCloud moved off the Mac is still listed and searchable by title, downloads when needed and is read-only till
@@ -196,7 +202,7 @@ is the notifications' and stays the system's to govern.
 
 Does: the macOS desktop (NSH's AppKit backend), resident in the tray, the floating panel summoned by double-pressing ⌥,
 search-to-create, jotting into the Inbox or a to-do without opening a note (said, typed with ⌥↩, or another app's
-selection captured), editing with autosave and a local version history, watching the folder for changes, to-dos and desktop reminders, `jot-mcp`
+selection captured), editing with autosave and a local version history, images pasted or dropped into notes, watching the folder for changes, to-dos and desktop reminders, `jot-mcp`
 and one-click connection to the AI apps on the Mac, light and dark themes, locked notes, (allowed in Settings) AI
 apps moving notes to the Trash and rewriting them, and importing from Apple Notes.
 

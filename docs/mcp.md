@@ -71,6 +71,11 @@ MCP tools (mcp/) never wait on a download unbounded: a tool that needs a note's 
 says it is still downloading (`NotDownloaded`); listings mark such a note "not downloaded to this Mac yet";
 `read_note` mentions conflict versions iCloud kept.
 
+MCP tools (mcp/) and images: a note's images are files in the notes folder's `attachments` folder that its Markdown
+links to (`![](attachments/Trip%202026-11-28%2009.15.03.png)`, relative to the notes folder; docs/storage.md).
+`read_note` returns the Markdown as it is, links included; no tool reads, adds or removes an image, and moving a note to
+the Trash (`trash_note`) leaves its images where they are.
+
 MCP tools (mcp/) on a locked note: reading, searching, listing and `list_todos` go on (listings and `read_note` say
 "locked in Jot (read-only)"); every tool that writes fails with "locked in Jot … the user unlocks it in Jot first".
 No tool locks or unlocks.

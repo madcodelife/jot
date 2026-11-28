@@ -108,6 +108,8 @@ paper:
   copy_title: "%{title}（%{device}）"
   kept_both: "もう一方のバージョンを「%{title}」として保存しました"
   resolve_failed: "バージョンを処理できませんでした：%{error}"
+  image_failed: "画像を追加できませんでした：%{error}"
+  picture_label: "画像「%{name}」。クリックするとその行へ移動します"
 
 time:
   just_now: たった今
@@ -441,6 +443,7 @@ lock:
   trash: 「%{title}」はロックされています。%{bin}に入れるにはロックを解除してください
   rename: 「%{title}」はロックされています。名前を変更するにはロックを解除してください
   todo: 「%{note}」はロックされています。やることを変えるにはロックを解除してください
+  image: 「%{title}」はロックされています。画像を追加するにはロックを解除してください
   failed: 「%{title}」をロックできませんでした：%{error}
   unlock_failed: 「%{title}」のロックを解除できませんでした：%{error}
   done: 「%{title}」をロックしました

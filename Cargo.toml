@@ -33,6 +33,8 @@ nsh-extra = { git = "https://github.com/longbridge/nsh", rev = "26c2d437124ebfc2
 nsh-base = { git = "https://github.com/longbridge/nsh", rev = "26c2d437124ebfc29efe4a19752a31d5e1511c88", default-features = false, features = ["emoji-picker"] }
 jot-store = { path = "store" }
 jiff = "1.0.0"
+# An image pasted into a note comes as a base64 `data:` URL (`Clipboard.readImage`), and one shown goes back as one.
+base64 = "0.22"
 # Channels from other threads (the folder watcher, the reminders' thread,
 # AppKit's monitors) to tasks on the engine thread.
 tokio = { version = "1", default-features = false, features = ["sync"] }

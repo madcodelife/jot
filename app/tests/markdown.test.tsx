@@ -4,7 +4,7 @@
 // code; tables, drawn as cells; what Return does on a list; links to other
 // notes (`[[Title]]`). Pure functions, no app.
 import { expect, test } from "nsh/test";
-import { cellText, codeBlocks, continuation, fenceMark, fencedLines, isQuote, lineMarks, linkable, linkKey, linkTyped, noteLinks, tableBlocks, tableMarks, tableSyntax, textWidth, type Mark } from "../markdown";
+import { cellText, codeBlocks, continuation, fenceMark, fencedLines, fileName, imageLinks, isLocalImage, isQuote, lineMarks, linkable, linkKey, linkTyped, noteLinks, tableBlocks, tableMarks, tableSyntax, textWidth, type Mark } from "../markdown";
 
 /**
  * The marks as `kind:text`, in order, with `→label` where the preview shows a label in place of the text (`→` alone:
@@ -119,14 +119,37 @@ test("inline code is code between hidden backticks, and nothing inside it is Mar
 
 test("a link or an image shows its words alone, in the link's colour; its brackets and target show with the caret in it", () => {
   expect(shown("带一个 [链接](https://example.com)")).toEqual(["syntax:[→", "link:链接", "syntax:](https://example.com)→"]);
-  expect(shown("![logo](a.png)")).toEqual(["syntax:![→", "link:logo", "syntax:](a.png)→"]);
+  expect(shown("![logo](https://example.com/a.png)")).toEqual(["syntax:![→", "link:logo", "syntax:](https://example.com/a.png)→"]);
   expect(shown("[x] alone")).toEqual([]);
   expect(shown("带一个 [链接](https://example.com)", 4)).toEqual(["syntax:[", "link:链接", "syntax:](https://example.com)"]);
   expect(shown("带一个 [链接](https://example.com)", 28)).toEqual(["syntax:[", "link:链接", "syntax:](https://example.com)"]);
 });
 
+test("an image of the notes folder is one chip of its words, or its file's name, off the caret; its Markdown on it", () => {
+  const link = "![](attachments/Trip%202026-11-28%2009.15.03.png)";
+  expect(shown(link)).toEqual([`image:${link}→Trip 2026-11-28 09.15.03.png`]);
+  expect(shown(`看 ![海边](images/beach_1.jpg) *好*`)).toEqual(["image:![海边](images/beach_1.jpg)→海边", "syntax:*→", "em:好", "syntax:*→"]);
+  // The caret in it or at either end: as written, its words in the link's colour.
+  expect(shown(link, 0)).toEqual(["syntax:![", "syntax:](attachments/Trip%202026-11-28%2009.15.03.png)"]);
+  expect(shown("![海边](images/beach_1.jpg)", 25)).toEqual(["syntax:![", "link:海边", "syntax:](images/beach_1.jpg)"]);
+  // Not the folder's: a remote image shows its words, as a link (above); one in code is code.
+  expect(shown("`![](a.png)`")).toEqual(["syntax:`→", "code:![](a.png)", "syntax:`→"]);
+  // In a list item, after its bullet.
+  expect(shown("- ![](a b.png)")).toEqual(["syntax:-→•"]);
+  expect(shown("- ![](<a b.png>)")).toEqual(["syntax:-→•", "image:![](<a b.png>)→a b.png"]);
+});
+
+test("the images under the note: the folder's own, by line, none in code, none remote", () => {
+  const lines = ["# 旅行", "![](attachments/a%20b.png) 和 ![海](sea.JPG)", "```", "![](code.png)", "```", "`![](span.png)`", "![](https://x.com/r.png)", "![](/abs.png)", "![](doc.pdf)"];
+  expect(imageLinks(lines).map((i) => `${i.line}:${i.target}:${i.alt}`)).toEqual(["1:attachments/a%20b.png:", "1:sea.JPG:海"]);
+  expect(isLocalImage("attachments/x.png?v=1")).toBe(true);
+  for (const target of ["https://x.com/a.png", "file:///a.png", "data:image/png;base64,x", "/a.png", "a.md"]) expect(isLocalImage(target)).toBe(false);
+  expect(fileName("attachments/%E4%BC%9A%E8%AE%AE%201.png")).toBe("会议 1.png");
+  expect(fileName("a/%E4.png")).toBe("%E4.png");
+});
+
 test("labelled marks never overlap, whatever the line", () => {
-  for (const line of ["***x***", "*a **b** c*", "> ## **h** `c` [l](u)", "- [ ] **a**_b_ ~~c~~", "__a__b__", "`a` `b`"]) {
+  for (const line of ["***x***", "*a **b** c*", "> ## **h** `c` [l](u)", "- [ ] **a**_b_ ~~c~~", "__a__b__", "`a` `b`", "![a](b.png) [c](d) ![](e.png)"]) {
     const labelled = lineMarks(line).filter((m) => m.label !== undefined);
     for (let i = 1; i < labelled.length; i++) expect(labelled[i].start >= labelled[i - 1].end).toBe(true);
   }
@@ -362,6 +385,15 @@ test("a link to a note that is not there is drawn as missing; titles match as th
   expect(linkKey(" A:b ")).toBe("a-b");
   expect(linkable("a|b")).toBe(false);
   expect(linkable("周报 2026")).toBe(true);
+});
+
+test("a link to another note and an image of the notes folder: neither is read as the other", () => {
+  expect(shown("[[Trip]] ![](attachments/a.png)")).toEqual(["syntax:[[→", "link:Trip", "syntax:]]→", "image:![](attachments/a.png)→a.png"]);
+  // An `[[` in an image's file name stays the image's.
+  expect(shown("![](notes/[[x]].png)")).toEqual(["image:![](notes/[[x]].png)→[[x]].png"]);
+  // An embed as Obsidian writes it, `![[Trip]]`, is no image: a link after a `!`.
+  expect(shown("![[Trip]]")).toEqual(["syntax:[[→", "link:Trip", "syntax:]]→"]);
+  expect(imageLinks(["![[Trip]]", "[[a.png]]"])).toEqual([]);
 });
 
 test("a link being typed: an `[[` before the caret, not closed, not in code", () => {

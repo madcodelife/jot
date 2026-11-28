@@ -21,6 +21,7 @@ use notify_debouncer_mini::notify::{self, RecommendedWatcher, RecursiveMode};
 use notify_debouncer_mini::{DebounceEventResult, DebouncedEventBatch, Debouncer, new_debouncer};
 
 mod activity;
+mod attachment;
 mod cloud;
 mod conflict;
 mod frontmatter;
@@ -40,6 +41,7 @@ mod trash;
 pub mod when;
 
 pub use activity::{Action, Activity, ActivityTail, ROTATE_AT, watch_activity};
+pub use attachment::{ATTACHMENTS, Attachment, decode_link, encode_link, is_image_name};
 pub use conflict::{Conflict, Resolution, Resolved};
 pub use history::{KEPT, KEPT_FOR, QUIET, Version};
 pub use icon::Icon;
@@ -950,6 +952,8 @@ impl Lowered {
     }
 }
 
+#[cfg(test)]
+mod attachment_tests;
 #[cfg(test)]
 mod cloud_tests;
 #[cfg(test)]

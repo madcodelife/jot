@@ -44,6 +44,11 @@ pub(crate) trait Cloud: Send + Sync + fmt::Debug {
         read_local(path)
     }
 
+    /// The file's bytes (an image), or `None` when they are not on this Mac: never waits for a download.
+    fn read_bytes(&self, path: &Path) -> io::Result<Option<Vec<u8>>> {
+        read_local_bytes(path)
+    }
+
     /// Asks for the note at `path` (where its file is, or will be for a placeholder) to be downloaded. Returns at
     /// once; asking again while it downloads does no harm.
     fn download(&self, path: &Path);
@@ -113,6 +118,21 @@ pub(crate) fn read_local(path: &Path) -> io::Result<Option<String>> {
 #[cfg(not(target_os = "macos"))]
 pub(crate) fn read_local(path: &Path) -> io::Result<Option<String>> {
     fs::read_to_string(path).map(Some)
+}
+
+/// Reads a file's bytes without downloading it: `None` for a dataless one.
+#[cfg(target_os = "macos")]
+pub(crate) fn read_local_bytes(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let _guard = mac::NoDownload::new();
+    match fs::read(path) {
+        Err(error) if error.raw_os_error() == Some(mac::EDEADLK) => Ok(None),
+        result => result.map(Some),
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub(crate) fn read_local_bytes(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    fs::read(path).map(Some)
 }
 
 #[cfg(target_os = "macos")]

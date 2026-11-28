@@ -109,6 +109,8 @@ paper:
   copy_title: "%{title} (%{device})"
   kept_both: "Saved the other version as “%{title}”"
   resolve_failed: "Couldn’t sort out the versions: %{error}"
+  image_failed: "Couldn’t add the image: %{error}"
+  picture_label: "Image “%{name}”. Click to go to its line"
 
 time:
   just_now: Just now
@@ -442,6 +444,7 @@ lock:
   trash: "“%{title}” is locked. Unlock it to move it to the %{bin}"
   rename: "“%{title}” is locked. Unlock it to rename it"
   todo: "“%{note}” is locked. Unlock it to change its to-dos"
+  image: "“%{title}” is locked. Unlock it to add images"
   failed: "Couldn’t lock “%{title}”: %{error}"
   unlock_failed: "Couldn’t unlock “%{title}”: %{error}"
   done: "Locked “%{title}”"

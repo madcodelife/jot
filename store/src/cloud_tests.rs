@@ -74,6 +74,13 @@ impl Cloud for FakeCloud {
         fs::read_to_string(path).map(Some)
     }
 
+    fn read_bytes(&self, path: &Path) -> io::Result<Option<Vec<u8>>> {
+        if self.remote.lock().unwrap().contains(path) {
+            return Ok(None);
+        }
+        fs::read(path).map(Some)
+    }
+
     fn download(&self, path: &Path) {
         self.asked.lock().unwrap().push(path.to_owned());
     }
@@ -114,6 +121,31 @@ fn placeholder(store: &Store, title: &str) -> PathBuf {
     let path = store.root().join(format!(".{title}.md.icloud"));
     fs::write(&path, b"bplist00\xd3\x01\x02\x03").unwrap();
     path
+}
+
+#[test]
+fn an_image_not_on_this_mac_is_asked_for_not_waited_for() {
+    let (_dir, store, cloud) = synced();
+    store.create("Trip", "", Source::User).unwrap();
+    let at = jiff::civil::date(2026, 11, 28).at(9, 15, 3, 0);
+    let saved = store.save_attachment("Trip", b"png", "png", at).unwrap();
+    let path = store.root().join(ATTACHMENTS).join(&saved.name);
+    cloud.evict(path.clone());
+    assert_eq!(store.attachment(&saved.link).unwrap(), None);
+    assert_eq!(cloud.asked(), std::slice::from_ref(&path));
+    cloud.arrive(&path);
+    assert_eq!(
+        store.attachment(&saved.link).unwrap().as_deref(),
+        Some(&b"png"[..])
+    );
+    // The attachments folder, and an older iCloud Drive's placeholder of an image in it, are no notes.
+    fs::write(
+        store.root().join(ATTACHMENTS).join(".Trip 2.png.icloud"),
+        b"bplist00",
+    )
+    .unwrap();
+    fs::write(store.root().join(".attachments.icloud"), b"bplist00").unwrap();
+    assert_eq!(titles(&store.list().unwrap()), ["Trip"]);
 }
 
 #[test]

@@ -52,6 +52,8 @@ curl -fsSL https://madcodelife.github.io/jot/install.sh | sh
 - **笔记互链**：`[[标题]]` 链到另一条笔记，按住 ⌘ 点它（或光标在里面时按 ⌘↩）就打开那条笔记。输入 `[[` 会列出笔记标题，
   重命名笔记时指向它的链接一起更新。
 - **待办**：输入「待办」（或 `/todo`）列出所有未完成的待办，按时间分组；⇧⌘D 改提醒时间。
+- **图片**：在笔记里粘贴截图（⌘V）或拖进一张图片，它会存进笔记文件夹的 `attachments` 文件夹，用普通 Markdown 链接；
+  笔记的图片显示在正文下方。
 - **语音输入**：按住 ⌥ 说话，写进搜索框或笔记；在任何 App 里连按两下 ⌥ 并按住，记一条速记。
 - **不打开笔记也能记**：在搜索框里打字后按 ⌥↩，记进收件箱（带时间的变成待办），可以撤销。在「设置 → 呼出与快捷键」录一个快捷键，
   就能把任何 App 里选中的文字连同 App 名记进收件箱。
@@ -71,6 +73,7 @@ curl -fsSL https://madcodelife.github.io/jot/install.sh | sh
 - 提醒在笔记里写成普通的时间：`- [ ] 交房租 ⏰ 2026-11-14 09:00`（重复的再加上 `🔁 every month`）；勾选完成的待办会记下日期：`- [x] 交房租 ✅ 2026-11-14`。
 - AI 应用新建的笔记开头有 frontmatter 记下是谁写的（`source: claude`）；你自己写的笔记没有。笔记的 emoji 也记在
   frontmatter 里（`icon: "🍜"`）。
+- 粘贴或拖进来的图片是笔记文件夹里 `attachments/` 中的文件，笔记里以 `![](attachments/…)` 链接。
 - Jot 自己不做同步：把文件夹放进 iCloud 云盘、Dropbox 或 Syncthing 即可。
 
 详见 [docs/storage.md](docs/storage.md)（英文）。
