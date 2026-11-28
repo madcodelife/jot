@@ -13,6 +13,7 @@ import {
   Contrast,
   Copy,
   ExternalLink,
+  History,
   Lock,
   Mic,
   Option,
@@ -40,6 +41,8 @@ const ICONS = {
   lock: Lock,
   // A pinned note.
   pin: Pin,
+  // A note's version history.
+  history: History,
   // The open note's "Add Emoji".
   smile: SmilePlus,
   gear: Settings,

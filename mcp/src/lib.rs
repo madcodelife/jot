@@ -69,8 +69,8 @@ const ALLOWED: &str = "\
 The user allows you to remove and rewrite notes: trash_note moves a note to the macOS Trash, where the user can \
 get it back, and replace_note rewrites a whole note, its previous version kept in the note's Version History in \
 Jot, where the user can restore it. Use \
-them only when the user asks you to delete or rewrite a note, prefer append_note for adding to one and edit_note for changing part of it. When the \
-user asks to remove many notes at once (\"delete all my notes\", \"全部清掉\", \"clear out the old ones\"), first list \
+them only when the user asks you to delete or rewrite a note; prefer append_note for adding to one and \
+edit_note for changing part of it. When the user asks to remove many notes at once (\"delete all my notes\", \"全部清掉\", \"clear out the old ones\"), first list \
 the notes you would move to the Trash and ask the user to confirm, and move only those they confirm.";
 const NOT_ALLOWED: &str = "\
 The user has not allowed you to remove or rewrite notes: trash_note and replace_note fail until they turn on \
