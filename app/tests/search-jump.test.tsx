@@ -24,6 +24,22 @@ test("A search's hit in a note's body opens with the first query term there sele
   expect(body).toContain("the x config lives in /etc\nnginx again");
 });
 
+test("A body hit far down the note is scrolled into view as the note opens", async () => {
+  const dir = `/tmp/jot-jump-scroll-${Date.now()}`;
+  const filler = Array.from({ length: 200 }, (_, i) => `line ${i}`).join("\n");
+  new Notes(dir).create("Long notes", `${filler}\nthe NGINX config lives in /etc`);
+  const app = await open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "en", storage: { "jot.dir": dir },
+    modules: { "jot/native": { ...STAND_INS } } });
+  await app.waitFor("id:search");
+  await app.type("id:search", "long nginx");
+  await app.submit("id:search");
+  await app.wait(800);
+  // The editor makes only the rows around its viewport: the line with the hit is among them, the first lines are not.
+  expect(app.shows("text:the NGINX config lives in /etc")).toBe(true);
+  expect(app.shows("text:line 0")).toBe(false);
+  app.dispose();
+});
+
 test("A title's hit, as written or by pinyin, opens as before: nothing selected", async () => {
   const dir = `/tmp/jot-jump-title-${Date.now()}`;
   const notes = new Notes(dir);
