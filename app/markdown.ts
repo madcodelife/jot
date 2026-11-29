@@ -17,14 +17,18 @@
 // A link to another note, `[[Title]]` (or `[[Title|words]]`), shows its title
 // (or its words) in the link colour, its brackets hidden; one to a note that
 // is not there is muted and underlined (`noteLinks`).
+// An image of the notes folder (`![](attachments/…)`) is drawn under the text
+// (app/ui/Paper.tsx: the editor draws no pictures between lines); in the
+// line, away from the caret, its Markdown stands for a chip of its words, or
+// of its file's name (`imageLinks`).
 import { taskLine, type Span } from "./tasks";
 
 /**
  * What a part of a line is: syntax, or words drawn as a heading's, a link's (`missing`: a link to a note that is not
  * there), code, bold, italic or struck through; a to-do's box; a table's cell (its header's: `head`) and the rule its
- * delimiter row stands for.
+ * delimiter row stands for; the chip an image of the notes folder stands for.
  */
-export type MarkKind = "syntax" | "heading" | "link" | "missing" | "code" | "strong" | "em" | "strike" | "box" | "cell" | "head" | "rule";
+export type MarkKind = "syntax" | "heading" | "link" | "missing" | "code" | "strong" | "em" | "strike" | "box" | "cell" | "head" | "rule" | "image";
 
 /** Whether a note has the title a link names (`linkKey`): the live preview draws a link to one that has not as missing. */
 export type NoteExists = (title: string) => boolean;
@@ -37,7 +41,8 @@ export interface Mark extends Span {
   kind: MarkKind;
   /**
    * What the live preview shows in place of the range: `""` hides it, `"•"` stands for a bullet, a to-do's box is
-   * `""` (open) or `"✓"` (ticked), a fence its language. None: its text shows (the caret is there, or it never hides).
+   * `""` (open) or `"✓"` (ticked), a fence its language, an image its words or its file's name. None: its text shows
+   * (the caret is there, or it never hides).
    */
   label?: string;
   /** A heading's level, 1 to 6, on its marker and its words: their size. */
@@ -265,9 +270,25 @@ function inlineMarks(line: string, from: number, touched: readonly Span[], exist
     taken.push({ start, end });
   }
   const free = (start: number, end: number) => taken.every((t) => end <= t.start || start >= t.end);
+  // An image of the notes folder: away from the caret, one chip of its words (or its file's name) for all of it.
+  // A remote one is a link, as below: its words, no picture. Images go before links to other notes, so a `[[` in an
+  // image's file name stays part of the image.
+  for (const image of imagesIn(line, from)) {
+    if (!free(image.start, image.end) || !image.local) continue;
+    taken.push({ start: image.start, end: image.end });
+    if (!touches(touched, image.start, image.end)) {
+      out.push({ start: image.start, end: image.end, kind: "image", label: image.alt.trim() || fileName(image.target) });
+      continue;
+    }
+    const words = image.start + 2;
+    out.push({ start: image.start, end: words, kind: "syntax" });
+    if (image.alt) out.push({ start: words, end: words + image.alt.length, kind: "link" });
+    out.push({ start: words + image.alt.length, end: image.end, kind: "syntax" });
+  }
   // Links to other notes: the title (or the words after `|`) in the link colour, muted when no note has the title;
   // the brackets, and a title the words stand for, syntax.
   for (const link of noteLinks(line, from)) {
+    if (!free(link.start, link.end)) continue;
     const kind: MarkKind = exists && !exists(link.title) ? "missing" : "link";
     marks(
       link.start,
@@ -323,6 +344,62 @@ function inlineMarks(line: string, from: number, touched: readonly Span[], exist
     );
   }
   return out.sort((a, b) => a.start - b.start);
+}
+
+/** An image in a line: `![alt](target)`, by UTF-16 columns. */
+export interface ImageLink extends Span {
+  /** Its words (alt text), as written. */
+  alt: string;
+  /** Where it points, as written (`attachments/Trip%202026-11-28%2009.15.03.png`), without `<` `>`. */
+  target: string;
+  /** It is a file of the notes folder: a relative path to an image (by its extension), no URL. */
+  local: boolean;
+}
+
+const IMAGE = /!\[([^\]\n]*)\]\(\s*(<[^>\n]*>|[^)\s]*)(?:\s+"[^"]*")?\s*\)/g;
+const IMAGE_FILE = /\.(png|jpe?g|gif|webp|heic|tiff?|bmp)$/i;
+
+/** Whether an image's target is a file of the notes folder: relative (no scheme, not from the root), an image's name. */
+export const isLocalImage = (target: string) =>
+  !/^[a-z][a-z0-9+.-]*:/i.test(target) && !target.startsWith("/") && !target.startsWith("\\") && IMAGE_FILE.test(target.split(/[?#]/)[0]);
+
+/** The images of `line` from column `from`, in order. */
+function imagesIn(line: string, from = 0): ImageLink[] {
+  const out: ImageLink[] = [];
+  const re = new RegExp(IMAGE.source, "g");
+  re.lastIndex = from;
+  for (let m = re.exec(line); m; m = re.exec(line)) {
+    const target = m[2].startsWith("<") ? m[2].slice(1, -1) : m[2];
+    out.push({ start: m.index, end: m.index + m[0].length, alt: m[1], target, local: isLocalImage(target) });
+  }
+  return out;
+}
+
+/** The file name a link's target ends in, its `%XX` decoded: what an image's chip says when it has no words. */
+export function fileName(target: string): string {
+  const name = target.split(/[?#]/)[0].split("/").pop() ?? target;
+  try {
+    return decodeURIComponent(name);
+  } catch {
+    return name;
+  }
+}
+
+/**
+ * The images of the notes folder in `lines` (`![](attachments/…)`), in order, with their lines: what the paper draws
+ * under the text. None in fenced code or code spans; a remote image (`https:`) is left out: it is not fetched.
+ */
+export function imageLinks(lines: readonly string[]): (ImageLink & { line: number })[] {
+  const fenced = fencedLines(lines);
+  const out: (ImageLink & { line: number })[] = [];
+  lines.forEach((line, i) => {
+    if (fenced[i] || !line.includes("![")) return;
+    const code = [...line.matchAll(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+    for (const image of imagesIn(line)) {
+      if (image.local && code.every((c) => image.end <= c.start || image.start >= c.end)) out.push({ ...image, line: i });
+    }
+  });
+  return out;
 }
 
 // Tables, as GFM has them: a header row, a delimiter row of as many cells (`| --- | :---: | ---: |`), then rows up to

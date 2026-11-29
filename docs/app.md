@@ -1,9 +1,9 @@
 # The app
 
 The app's Rust face (`jot/native`), the island, the list's rows and their motion, the to-do view's motion and Jot's
-sounds, the open note's keys and live preview, a note's emoji, row actions, jotting without opening a note (quick
-notes, ⌥↩ and the capture shortcut), importing from Apple Notes, updates and packaging. Part of [the
-architecture](architecture.md).
+sounds, the open note's keys and live preview, links between notes, images pasted and dropped into it, a note's emoji,
+row actions, jotting without opening a note (quick notes, ⌥↩ and the capture shortcut), importing from Apple Notes,
+updates and packaging. Part of [the architecture](architecture.md).
 
 ## The app's Rust face (`jot/native`, src/)
 
@@ -45,6 +45,9 @@ class Notes {                                   // wraps jot_store::Store
   versions(title: string): NoteVersion[];       // its version history, newest first (storage.md)
   saveVersion(title: string): NoteVersion;      // keeps its text now, whenever the last version was kept
   restoreVersion(title: string, id: string): NoteMeta;  // the version's body back, the text now kept first; ERR_JOT_LOCKED, ERR_JOT_NOT_FOUND
+  saveImage(note: string, image: string /* a base64 data: URL, Clipboard.readImage's */): string;  // saved in attachments/, the link back ("attachments/Trip%202026-11-28%2009.15.03.png"); TypeError unless an image
+  attachFile(note: string, file: string /* a file: URL or a path */): string;  // a copy of an image file, as saveImage; TypeError unless an image (by its extension)
+  image(link: string): string | null;           // the image a note's relative link points to, as a data: URL; null when not on this Mac (asked for), missing or outside the folder
 }
 interface NoteVersion { id: string; saved: number /* ms since epoch, kept at */; modified: number /* its text is from */; body: string }
 interface NoteMeta { title: string; modified: number /* ms since epoch */; source: string | null /* null: the user; else the AI app's name, "Cursor" */; preview: string; downloading: boolean /* not on this Mac yet: read-only, empty */; locked: boolean /* read-only till unlocked */; icon?: string | null /* its emoji, "🍕" */; pinned: boolean /* at the top of the list */ }
@@ -488,6 +491,16 @@ has no focus, no caret counts: everything shows rendered.
   more has columns of its own. Touched anywhere, the whole table shows as written, every row's syntax muted, as a
   fenced block's fences do, so its columns do not move while it is edited.
 
+- **Images** (`![words](path)` to an image file of the notes folder, `imageLinks`): NSH's editor draws no picture or
+  view between lines (a decoration is text, a label's box holds text), so the note's images show as a strip of
+  pictures under its text (`Picture`, 88 points tall, as wide as their shape between 56 and 220, the action's
+  corners), in the order of the text, each one read through the store (`Notes.image`, a `data:` URL: the app reads
+  no file itself). A press on one puts the caret on its line. In the text, off the caret, the whole link is a faint
+  chip of its words, or of its file's name (`Trip 2026-11-28 09.15.03.png`); with the caret in it or at either end,
+  its Markdown as written, its words in the link colour. One not on this Mac yet, or missing, is a box of its name
+  until it is here (looked for again as the folder changes). A remote image (`https:`) is not fetched: its words in
+  the link colour, as a link's, and no picture; so is one in code.
+
 Selected text is inked by more decorations over the selection (`SELECTED`); they carry a class alone, so labels and
 sizes stay as they are, and a line a selection covers shows its syntax anyway. Labelled ranges never overlap (NSH
 shows the first of two that do), which `lineMarks` keeps. Dictation's interim words and the time phrase chip are
@@ -522,6 +535,22 @@ and `noteLinks` in app/markdown.ts reads the same. In the open note:
   note open (no footer then) the open note's foot says it (`paperMessage`), the open note following its new name first.
 
 Backlinks (which notes link this one) are not shown.
+
+## Pasting and dropping images into the open note (app/ui/Paper.tsx)
+
+- **⌘V** is Jot's while the note's text has the focus (`keymap`, `overFocused`, as ⌘↩ is). It asks the clipboard
+  whether it holds an image (`Clipboard.hasImage`: its kinds only, no paste); with none, the editor pastes as ever
+  (`run("paste")`). With one: files copied in Finder (`Clipboard.readFiles`, which also carry their icons as images)
+  that are images are copied in (`Notes.attachFile`), other files pasted as the editor does (their names); else the
+  image itself (`Clipboard.readImage`, PNG for a screenshot) is saved (`Notes.saveImage`).
+- **A drop** of files on the paper (`onFileDrop`): the images among them are copied in; other files are left alone.
+- Each saved image's link, `![](attachments/…)`, goes in at the caret, over the selection, one per line, as one edit
+  undo takes back; the caret goes after it (on its line, so its Markdown shows) and the note saves as after typing.
+  Undo leaves the file in `attachments/` (docs/storage.md). The store names and writes the file
+  ([storage.md](storage.md#images-in-notes-storesrcattachmentrs)).
+- A locked note takes no image: the store refuses it (`ERR_JOT_LOCKED`) and the note's foot says to unlock it first
+  (`lock.image`; another failure says why, `paper.image_failed`), as the footer is not there with a note open. Its
+  text cannot have the focus, so a paste never gets that far; a drop does.
 
 ## A note's emoji (app/ui/Emoji.tsx, app/ui/Paper.tsx)
 

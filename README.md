@@ -58,6 +58,8 @@ notarized by Apple, so run `xattr -dr com.apple.quarantine /Applications/Jot.app
 - **Link notes**: `[[Title]]` links another note; ⌘-click it (or ⌘↩ in it) to open that note. Typing `[[` lists your
   titles, and renaming a note updates the links to it.
 - **To-dos**: type `todo` (or `/todo`) for every open to-do, grouped by when it is due; ⇧⌘D changes a reminder's time.
+- **Images**: paste a screenshot (⌘V) or drop an image into a note. It is saved in the notes folder's `attachments`
+  folder and linked with plain Markdown; the note shows its images under its text.
 - **Dictation**: hold ⌥ to talk into the search field or a note; double-press and hold ⌥ in any app for a quick note.
 - **Jot it down without opening a note**: type in the field and press ⌥↩, and it goes to the Inbox (or becomes a
   to-do when it says a time), with undo. Record a shortcut in Settings → Summon & Shortcuts to send the text selected
@@ -80,6 +82,8 @@ High Contrast themes. In English, Simplified and Traditional Chinese and Japanes
   `🔁 every month`), and a checked to-do gets its date, `- [x] pay rent ✅ 2026-11-14`.
 - A note an AI app creates starts with frontmatter naming it (`source: claude`); your own notes have none. A note's
   emoji is in its frontmatter too (`icon: "🍜"`), and so is a pin (`pinned: true`).
+- Images you paste or drop are files in `attachments/` inside the notes folder, linked from the note as
+  `![](attachments/…)`.
 - Jot does no syncing itself: keep the folder in iCloud Drive, Dropbox or Syncthing.
 
 More in [docs/storage.md](docs/storage.md).

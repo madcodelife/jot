@@ -4,7 +4,7 @@ use std::fs;
 use std::io;
 use std::path::Path;
 
-use crate::{Entry, Store, StoreError, clean_title, lock, retry};
+use crate::{ATTACHMENTS, Entry, Store, StoreError, clean_title, lock, retry};
 
 /// What [`Store::move_into`] did with each note.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -19,12 +19,17 @@ pub struct Moved {
     pub same: Vec<String>,
     /// Notes left where they were, `(title, why)`: not downloaded yet, or the move failed.
     pub failed: Vec<(String, String)>,
+    /// Images of the `attachments` folder left where they were, `(file name, why)`: not downloaded yet, the move
+    /// failed, or the folder has another file of that name (the notes' links name it, so it is not renamed).
+    pub attachments_left: Vec<(String, String)>,
 }
 
 impl Store {
     /// Moves every note of this folder into `to`, keeping its file (dates, frontmatter) as it is. A note never
     /// replaces one there: when `to` has its title, the same text is left here (`same`), another text moves in
-    /// under the next free title (`renamed`). Files that are not notes stay. A note not downloaded yet is moved
+    /// under the next free title (`renamed`). The `attachments` folder's images go along under their own names, so
+    /// the notes' links still find them (one the folder has already, the same bytes, is left out; another file of
+    /// its name keeps it here: `attachments_left`). Other files that are not notes stay. A note not downloaded yet is moved
     /// as it is when the move is a rename, else left (`failed`). A locked note moves locked: its flag is cleared
     /// for the move (the system refuses to move a file with it) and set again where it lands; one locked in Finder
     /// only gets `locked: true` in its frontmatter first, so a sync service that drops the flag keeps the lock.
@@ -42,7 +47,36 @@ impl Store {
                 Err(error) => report.failed.push((title, error.to_string())),
             }
         }
+        self.move_attachments(to, &mut report)?;
         Ok(report)
+    }
+
+    /// Moves the images of the `attachments` folder into `to`'s, each under its own name, never over a file there.
+    fn move_attachments(&self, to: &Store, report: &mut Moved) -> Result<(), StoreError> {
+        let from = self.root.join(ATTACHMENTS);
+        let files = match retry(|| fs::read_dir(&from)) {
+            Ok(files) => files,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(error.into()),
+        };
+        let dest = to.root.join(ATTACHMENTS);
+        for file in files {
+            let file = file?;
+            let Ok(name) = file.file_name().into_string() else {
+                continue;
+            };
+            // Hidden files: a temporary one of a save, an older iCloud Drive's placeholder (moved once downloaded).
+            if name.starts_with('.') || !file.file_type()?.is_file() {
+                continue;
+            }
+            fs::create_dir_all(&dest)?;
+            if let Err(error) = move_attachment(self, &file.path(), to, &dest.join(&name)) {
+                report.attachments_left.push((name, error.to_string()));
+            }
+        }
+        // The folder goes too once it is empty.
+        let _ = fs::remove_dir(&from);
+        Ok(())
     }
 
     fn move_one(&self, entry: &Entry, to: &Store) -> Result<Placed, StoreError> {
@@ -94,6 +128,52 @@ fn same_text(from: &Store, a: &Path, to: &Store, b: &Path) -> bool {
         (Some(a), Some(b)) => a == b,
         _ => false,
     }
+}
+
+/// Moves the image `from` to `dest`, never over a file there: the same bytes there already, it is removed here.
+fn move_attachment(store: &Store, from: &Path, to: &Store, dest: &Path) -> Result<(), StoreError> {
+    match rename_new(from, dest) {
+        Ok(()) => return Ok(()),
+        Err(error) if error.kind() == io::ErrorKind::CrossesDevices => {}
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+        Err(error) => return Err(error.into()),
+    }
+    let bytes = match retry(|| store.cloud.read_bytes(from))? {
+        Some(bytes) => bytes,
+        None => {
+            store.cloud.download(from);
+            return Err(StoreError::NotDownloaded);
+        }
+    };
+    if dest.exists() {
+        if retry(|| to.cloud.read_bytes(dest))
+            .ok()
+            .flatten()
+            .as_deref()
+            == Some(&bytes[..])
+        {
+            fs::remove_file(from)?;
+            return Ok(());
+        }
+        return Err(StoreError::AlreadyExists);
+    }
+    let metadata = retry(|| fs::metadata(from))?;
+    let mut temp = tempfile::Builder::new()
+        .prefix(".jot-")
+        .suffix(".tmp")
+        .tempfile_in(dest.parent().unwrap_or(&to.root))?;
+    io::Write::write_all(&mut temp, &bytes)?;
+    temp.as_file().sync_all()?;
+    temp.as_file().set_modified(metadata.modified()?)?;
+    temp.persist_noclobber(dest).map_err(|error| {
+        if error.error.kind() == io::ErrorKind::AlreadyExists {
+            StoreError::AlreadyExists
+        } else {
+            StoreError::Io(error.error)
+        }
+    })?;
+    fs::remove_file(from)?;
+    Ok(())
 }
 
 /// Moves the note file `from` to `dest`, never over a file there (`AlreadyExists`). Within a volume it is a

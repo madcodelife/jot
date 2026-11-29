@@ -1,11 +1,12 @@
 # Storage
 
-The notes folder: its format, search, a synced folder (iCloud Drive) and jot-store's API, then how the app shows a
-synced folder. Part of [the architecture](architecture.md).
+The notes folder: its format, search, images in notes, a synced folder (iCloud Drive) and jot-store's API, then how
+the app shows a synced folder. Part of [the architecture](architecture.md).
 
 ## Notes folder format
 
-- One note per `.md` file directly in the folder (no subfolders in v1). Other files are ignored.
+- One note per `.md` file directly in the folder (no subfolders in v1). Other files and folders are ignored, but for
+  `attachments/`, where images pasted or dropped into notes go ([below](#images-in-notes-storesrcattachmentrs)).
 - The title is the file stem. A title is trimmed; `/`, `\`, `:` and control characters become `-`; an empty
   title, `.` / `..`, or a title starting with `.` is rejected (`StoreError::InvalidTitle`). Titles compare
   case-insensitively for existence checks (macOS file systems are case-insensitive).
@@ -17,6 +18,34 @@ synced folder. Part of [the architecture](architecture.md).
   keys are preserved on every write. `body` never includes the frontmatter.
 - Writes are atomic: a temp file in the same folder, then rename.
 - `modified` is the file's mtime.
+
+## Images in notes (store/src/attachment.rs)
+
+An image pasted into a note or dropped on it (docs/app.md) is a file in the folder's `attachments` folder, which the
+note links to with plain Markdown, so other editors (Typora, Obsidian, GitHub) show it too:
+
+- **Saving** (`save_attachment`, `attach_file` for a dropped file, copied): the file is named after its note and when
+  it came in, `<title> <yyyy-MM-dd HH.mm.ss>.<ext>` (`Trip 2026-11-28 09.15.03.png`), numbered when taken
+  (`… 2.png`); `.png` for the clipboard's images (macOS's TIFF screenshots come as PNG), a dropped file's own
+  extension (`png`, `jpg`/`jpeg`, `gif`, `webp`, `heic`, `tif`/`tiff`, `bmp`; anything else is refused). It is
+  written atomically, a hidden temporary file in `attachments/` renamed into place without replacing a file. A
+  locked note takes none (`Locked`, nothing written); a missing note neither (`NotFound`).
+- **The link** is relative to the notes folder: `![](attachments/Trip%202026-11-28%2009.15.03.png)`. `encode_link`
+  percent-encodes what a Markdown link would misread (`%`, spaces, brackets, `<` `>`, `#`, `?`, control characters)
+  and keeps the rest, letters of any script included; `decode_link` undoes it. The store writes no link: the app's
+  editor puts it at the caret, as typing would.
+- **Reading one back** (`attachment(link)`): a relative link of an image (by its extension) that stays in the notes
+  folder (no `..`, no absolute path, no URL); `attachments/` or any other folder of it, so notes made in another
+  editor show theirs. Never waits for iCloud Drive: an image not on this Mac is `None` and asked for. Larger than
+  32 MB, `None`.
+- **Not a note.** The listing, search and the watcher look at the folder's own files only (the watcher is
+  non-recursive, and a folder is no `.md` file), so `attachments/` and anything in it never shows as a note or wakes
+  the app; an older iCloud Drive's placeholder is a note's only when it is `.<title>.md.icloud`.
+- **Moving the notes** (`move_into`, "Move to iCloud Drive") takes the images along under their own names, so the
+  links still find them; one the other folder has already (the same bytes) is left out, and one whose name it has
+  for another file stays here (`Moved::attachments_left`).
+- **Trashing a note leaves its images.** Nothing removes an image a note no longer links to (left for a later
+  clean-up); `jot-mcp` returns a note's Markdown as it is, links included (docs/mcp.md).
 
 ## A note's emoji (store/src/icon.rs)
 
@@ -149,6 +178,9 @@ below). Two things a synced folder does that a local one does not:
     refuses, gets a thread of its own that reads one byte: one per file at a time);
   - anything that changes it (`write`, `append`, `remove_lines`, the to-do edits, `trash`; `rename` of a placeholder) fails with
     `StoreError::NotDownloaded` and leaves it as it is; renaming a dataless file needs no download and works;
+  - an image in `attachments/` not on this Mac reads as none (`Cloud::read_bytes`, the same way) and is asked for;
+    the app shows a box of its name until it is here (the watcher does not see into `attachments/`: the app looks
+    again as the folder changes or the note is opened);
   - the watcher also reports placeholders coming and going; the app reads the folder again every 2 s while a note
     is downloading, as a file filled in place may not reach the watcher.
 - **Conflicts.** When a note changed on two devices before either synced, iCloud keeps one version as the file and
@@ -279,13 +311,23 @@ impl Store {
     /// Calls `on_change` (debounced ~150 ms) when `.md` files in the folder change, or an older iCloud Drive's
     /// placeholders of them. Dropping the `Watcher` stops it.
     pub fn watch(&self, on_change: impl Fn() + Send + 'static) -> Result<Watcher, StoreError>;
+    /// Saves an image for the note in `attachments/` (above): `<title> <yyyy-MM-dd HH.mm.ss>.<extension>`, numbered when
+    /// taken, written atomically; the name and the link (`attachments/<name>`, URL-encoded). `Locked`, `NotFound`;
+    /// an extension not an image's is an `Io` error of kind `InvalidInput`.
+    pub fn save_attachment(&self, note: &str, bytes: &[u8], extension: &str, at: DateTime) -> Result<Attachment, StoreError>;
+    /// A copy of the image file `source`, keeping its extension; as `save_attachment`.
+    pub fn attach_file(&self, note: &str, source: &Path, at: DateTime) -> Result<Attachment, StoreError>;
+    /// The image a note's relative link points to; `None` when not on this Mac (asked for), missing, over 32 MB,
+    /// no image, or outside the folder.
+    pub fn attachment(&self, link: &str) -> Result<Option<Vec<u8>>, StoreError>;
     /// The other versions iCloud kept in a conflict, newest first (empty for most notes). `NotFound`.
     pub fn conflicts(&self, title: &str) -> Result<Vec<Conflict>, StoreError>;
     /// Settles the conflict version `id`. `Changed` when it is settled already.
     pub fn resolve(&self, title: &str, id: &str, resolution: Resolution) -> Result<Resolved, StoreError>;
     /// Moves every note into `to`, never over a note there: the very same text stays here (`same`), another text
     /// moves in as `Title 2`… (`renamed`); a note not downloaded moves when the move is a rename (one volume),
-    /// else stays (`failed`). Files that are not notes stay. Dates and frontmatter are kept.
+    /// else stays (`failed`). The images of `attachments/` go along under their names (`attachments_left`: those
+    /// that could not); other files that are not notes stay. Dates and frontmatter are kept.
     pub fn move_into(&self, to: &Store) -> Result<Moved, StoreError>;
     /// Writes each note as a new one (`apple-notes-id`, `folder`, its date as the file's), never changing a note
     /// here: an id the folder has is left out (`already`), a title taken numbered, one taken by a note not
@@ -299,7 +341,13 @@ impl Store {
 pub struct Conflict { pub id: String, pub device: Option<String>, pub modified: SystemTime, pub body: String }  // non_exhaustive
 pub enum Resolution { KeepCurrent, UseOther, KeepBoth { title: String } }
 pub struct Resolved { pub note: NoteMeta, pub copy: Option<NoteMeta> }  // non_exhaustive
-pub struct Moved { pub moved: Vec<String>, pub renamed: Vec<(String, String)>, pub same: Vec<String>, pub failed: Vec<(String, String)> }  // non_exhaustive
+pub struct Moved { pub moved: Vec<String>, pub renamed: Vec<(String, String)>, pub same: Vec<String>, pub failed: Vec<(String, String)>, pub attachments_left: Vec<(String, String)> }  // non_exhaustive
+/// An image saved for a note: its file name in `attachments/`, and the link to it (`attachments/<name>`, URL-encoded).
+pub struct Attachment { pub name: String, pub link: String }
+pub const ATTACHMENTS: &str = "attachments";
+pub fn encode_link(name: &str) -> String;           // `%`, spaces, brackets, `<` `>`, `#`, `?`, controls as `%XX`
+pub fn decode_link(link: &str) -> Option<String>;   // `%XX` decoded; None when not UTF-8
+pub fn is_image_name(name: &str) -> bool;           // png, jpg/jpeg, gif, webp, heic, tif/tiff, bmp, in any case
 pub struct ImportNote { pub id: String, pub title: String, pub body: String /* Markdown, no title */, pub folder: Option<String>, pub modified: SystemTime }
 pub struct Imported { pub imported: Vec<String>, pub renamed: Vec<(String, String)>, pub already: Vec<String>, pub waiting: Vec<String>, pub failed: Vec<(String, String)> }  // non_exhaustive
 

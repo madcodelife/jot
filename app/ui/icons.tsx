@@ -14,6 +14,7 @@ import {
   Copy,
   ExternalLink,
   History,
+  Image,
   Lock,
   Mic,
   Option,
@@ -56,6 +57,8 @@ const ICONS = {
   trash: Trash2,
   chevron: ChevronRight,
   chevrons: ChevronsUpDown,
+  // An image of the open note not on this Mac yet (or missing).
+  image: Image,
 } as const;
 
 /** The icons Jot draws. */

@@ -107,6 +107,8 @@ paper:
   copy_title: "%{title}（%{device}）"
   kept_both: "另一個版本存成了「%{title}」"
   resolve_failed: "無法處理這兩個版本：%{error}"
+  image_failed: "無法加入圖片：%{error}"
+  picture_label: "圖片「%{name}」，點按跳到它所在的行"
 
 time:
   just_now: 剛剛
@@ -440,6 +442,7 @@ lock:
   trash: 「%{title}」已鎖定，解鎖後才能丟到%{bin}
   rename: 「%{title}」已鎖定，解鎖後才能重新命名
   todo: 「%{note}」已鎖定，解鎖後才能修改其中的待辦
+  image: 「%{title}」已鎖定，解鎖後才能加入圖片
   failed: 無法鎖定「%{title}」：%{error}
   unlock_failed: 無法解鎖「%{title}」：%{error}
   done: 已鎖定「%{title}」
