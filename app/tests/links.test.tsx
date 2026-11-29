@@ -131,8 +131,9 @@ test("renaming a note points the links to it at the new title; a locked note's k
   // The footer is not shown with a note open: the note's foot says it.
   await app.waitFor("id:paper-notice");
   expect(app.texts()).toContain("锁定笔记里的 1 个链接仍用旧标题");
-  notes.unlock("合同");
+  // The app first: its folder watcher puts a lock back on a note whose frontmatter still says so, which would race this.
   app.dispose();
+  notes.unlock("合同");
 });
 
 test("renamed from the list, the footer says how many links took the new title", async () => {

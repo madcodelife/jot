@@ -605,7 +605,13 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
   function restoreText(body: string): boolean {
     if (!editor || untracked(readOnly)) return false;
     const now = untracked(text);
-    if (body !== now) editor.edit([{ range: { start: { line: 0, column: 0 }, end: endOf(now) }, text: body }]);
+    if (body !== now) {
+      editor.edit([{ range: { start: { line: 0, column: 0 }, end: endOf(now) }, text: body }]);
+      // A caret at its end, where the edit puts one: a selection would grow over the whole new text, which then
+      // shows all of its Markdown as written, as under any selection.
+      const end = endOf(body);
+      editor.setSelections([{ anchor: end, head: end }]);
+    }
     // Saved now, not after the pause typing waits for: the editor may report the change a moment later.
     text.set(body);
     saveNow();

@@ -135,6 +135,41 @@ test("⇧⌘P pins the selected note, and the open one; pinned notes come newest
   app.dispose();
 });
 
+test("⇧⌘P keeps the note in view as it moves: pinned to the top, and unpinned back to its place further down", async () => {
+  const dir = folder("scroll");
+  const n = new Notes(dir);
+  for (let i = 0; i < 10; i++) n.create(`笔记 ${i}`, "x");
+  const app = await openJot(dir);
+  await app.waitFor("id:row:笔记 0");
+  /** Whether the row `title` shows whole in the list (not cut by its scroll view). */
+  const shown = (title: string) => {
+    const l = app.layout(`id:row:${title}`);
+    return l !== null && !l.clipped;
+  };
+  const order = Array.from({ length: 10 }, (_, i) => `笔记 ${i}`).sort((a, b) => tops(app, [`row:${a}`])[0] - tops(app, [`row:${b}`])[0]);
+  const last = order[9];
+  expect(shown(last)).toBe(false);
+  // Up from the first row: the last, the list scrolled down to it, the first out of view.
+  await app.keyboard.press("up");
+  await app.waitUntil(() => app.accessibility(`id:row:${last}`)?.selected === true);
+  expect(shown(order[0])).toBe(false);
+
+  // Pinned, it leads the list, selected, and the list scrolls back up to it.
+  await app.keyboard.press("mod+shift+p");
+  await app.waitUntil(() => new Notes(dir).read(last)?.meta.pinned === true);
+  await app.waitFor("id:day:pinned");
+  expect(app.accessibility(`id:row:${last}`)?.selected).toBe(true);
+  expect(shown(last)).toBe(true);
+
+  // Unpinned, it goes back to the end of the list, still selected, and the list scrolls down to it.
+  await app.keyboard.press("mod+shift+p");
+  await app.waitUntil(() => new Notes(dir).read(last)?.meta.pinned === false);
+  await app.waitFor("id:day:pinned", { state: "gone" });
+  expect(app.accessibility(`id:row:${last}`)?.selected).toBe(true);
+  expect(shown(last)).toBe(true);
+  app.dispose();
+});
+
 test("a pinned note's time names its day, as the pinned section's header names none", async () => {
   const dir = folder("time");
   const n = new Notes(dir);
