@@ -627,9 +627,10 @@ goes back to the list, as over an open note. With no versions yet it says so ("N
 The open note stays under the history, hidden (`display: none`), so it keeps its text, its caret and its undo. Restoring
 puts the version's body back as the note's text, its frontmatter kept: in the open note the editor's pending edits are
 saved, its text now is kept in its history (`saveVersion`), and the whole text is replaced as one `editor.edit`, saved at
-once, which one ⌘Z takes back once the history has closed and the keys are the note's again; elsewhere it is
-`restoreVersion`, which keeps the text now first. The footer then says "Restored the version from Today 14:30". A
-locked note's history can be read; its Restore is disabled, saying "Unlock the note to restore". A click on the
+once, which one ⌘Z takes back once the history has closed and the keys are the note's again; the caret goes to its end
+(a selection the edit carried would grow over all of the new text and show all of its Markdown as written);
+elsewhere it is `restoreVersion`, which keeps the text now first. The footer then says "Restored the version from
+Today 14:30". A locked note's history can be read; its Restore is disabled, saying "Unlock the note to restore". A click on the
 island's "Rewrote" opens the note with its history over it. The app gives `Notes.keepHistory` the history folder as
 it opens a notes folder (`VersionHistory.path()`); the tests' stand-in gives none, and app/tests/history.test.tsx a
 folder of its own.

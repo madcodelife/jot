@@ -150,6 +150,35 @@ test("in the open note, restoring is one edit: ⌘Z takes it back", async () => 
   app.dispose();
 });
 
+test("restored over a selection in the open note, the text shows rendered at once, its Markdown hidden off the caret", async () => {
+  const base = `/tmp/jot-history-preview-${unique()}`;
+  const dir = `${base}/Jot`;
+  const history = `${base}/History`;
+  const n = new Notes(dir);
+  n.keepHistory(history);
+  n.create("菜谱", "## 步骤\n*提示：* 先烧水\n最后一行");
+  n.write("菜谱", "草稿\n第二行\n第三行");
+  const app = await openJot(dir, history);
+  await find(app, "菜谱");
+  await app.submit("id:search");
+  await app.waitFor("id:editor");
+  await app.wait(300);
+  // A character selected on the second line.
+  await app.keyboard.press("down");
+  await app.keyboard.press("shift+right");
+  await openHistory(app);
+  await app.press("id:history-restore");
+  await app.waitFor("id:history", { state: "gone" });
+  await app.waitUntil(() => app.shows("id:editor >> text:最后一行"));
+  await app.wait(300);
+  // The caret at the end: the heading's `## ` and the emphasis' `*` hide on their lines, nothing selected.
+  const rows = app.texts();
+  expect(rows).toContain("￼步骤");
+  expect(rows).toContain("￼提示：￼ 先烧水");
+  expect(rows).not.toContain("## 步骤");
+  app.dispose();
+});
+
 test("a locked note's history can be read, but restoring waits for it to be unlocked", async () => {
   const { dir, history, notes, body } = setup("locked");
   notes().lock("计划");
