@@ -11,8 +11,8 @@
 // or back from the trash; a note moved to the trash slides left as it
 // fades, then the rows below close the gap. Filtering and the arrow keys
 // change the list without motion. It shows up to `T.size.listRows` rows and
-// scrolls to the rest: an arrow-key step keeps the selected row in view, a
-// new search or summon starts at the top.
+// scrolls to the rest: an arrow-key step keeps the selected row in view, as
+// does a note pinned or unpinned; a new search or summon starts at the top.
 import { Animated, Canvas, type AnimatedValue, type CompositeAnimation, computed, createAnimatedValue, effect, localeSettings, reduceMotion, Scroll, Text, token, untracked, View, type ScrollRef } from "nsh";
 import { t } from "nsh/i18n";
 import { openActions, type ActionTarget } from "../actions";
@@ -108,6 +108,8 @@ export function NoteList(props: { compact: boolean }) {
   let scroll: ScrollRef | undefined;
   let offset = 0;
   let viewport = 0;
+  /** `noteListHeight()` when the viewport was measured, in the full list: the panel grows and shrinks with its headers. */
+  let measuredAt: number | null = null;
   const items = () => (props.compact ? plainItems() : groupedItems());
   const to = (y: number) => {
     if (!scroll || y === offset) return;
@@ -136,7 +138,13 @@ export function NoteList(props: { compact: boolean }) {
       for (const item of list) {
         const h = itemHeight(item, compact);
         if (item.kind === "row" && item.item.index === selected()) {
-          const height = viewport || (compact ? T.size.listRows * T.size.sidebarRow : noteListHeight());
+          // The viewport as last measured; in the full list, grown or shrunk as the list will be once a header comes or
+          // goes above (a note pinned or unpinned), which the scroll view has not reported yet.
+          const height = viewport
+            ? viewport + (!compact && measuredAt !== null ? noteListHeight() - measuredAt : 0)
+            : compact
+              ? T.size.listRows * T.size.sidebarRow
+              : noteListHeight();
           const bottom = top + (compact ? T.size.sidebarRow : T.size.row);
           if (first) to(0);
           else if (top - above < offset) to(top - above);
@@ -159,6 +167,7 @@ export function NoteList(props: { compact: boolean }) {
       onScroll={({ offset: at, size }) => {
         offset = at.y;
         viewport = size.height;
+        measuredAt = props.compact ? null : untracked(noteListHeight);
       }}
     >
       <View testID="notes" role="list" style={{ paddingTop: T.size.listTop - 2, paddingHorizontal: props.compact ? 6 : 8 }}>

@@ -574,7 +574,10 @@ export function setQuery(value: string) {
 }
 
 /** The arrow keys: the next or previous row (wrapping); with a note open, that row's note opens. */
-/** Bumped by every arrow-key step, so a scrolling list brings the selected row into view (a hover does not scroll). */
+/**
+ * Bumped by every arrow-key step, and as the selection follows a row to a new place (a note pinned or unpinned, a
+ * to-do's new time), so a scrolling list brings the selected row into view (a hover does not scroll).
+ */
 export const keySteps = signal(0);
 
 export function move(delta: number) {
@@ -1094,8 +1097,12 @@ export function setPinned(title: string, pin: boolean) {
     notice.set(null);
     refresh();
   });
+  // The selection follows the note to its new place, which the list scrolls into view as for an arrow key.
   const index = untracked(rows).findIndex((r) => r.kind === "note" && r.meta.title === meta.title);
-  if (index >= 0) selected.set(index);
+  if (index >= 0) {
+    selected.set(index);
+    keySteps.update((n) => n + 1);
+  }
   showFlash(t(pin ? "pin.done" : "pin.undone", { title: meta.title }));
 }
 

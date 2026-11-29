@@ -355,7 +355,9 @@ one) with the date groups' headers among them, and scrolls to the rest; fewer wh
 taller than with a note open, so no row shows cut (`noteListHeight`). With a note open the sidebar holds the same rows
 and scrolls in its height. ↑↓ go through every row, wrapping at the ends, and keep the selected one in view (with its
 group's header when it is the group's first), set at once as the to-do view's are (a held key steps faster than a
-scroll animation); a hover does not scroll. A new search, or the list summoned again, starts at the top.
+scroll animation); a hover does not scroll. A note pinned or unpinned moves, the selection with it, and is kept in view
+the same way, the list's new height counted (the Pinned header comes or goes). A new search, or the list summoned
+again, starts at the top.
 
 As the list opens, its rows drop in one after another: each `T.timing.stagger` after the row above, from 9 points above
 on `T.spring.drop`, fading in over `T.timing.dropFade`, a date group's header with the row under it; the rows below the
