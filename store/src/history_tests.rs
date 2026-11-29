@@ -93,7 +93,7 @@ fn every_write_that_changes_a_note_keeps_its_text() {
     f.store
         .create("Plan", "- [ ] call\n", Source::agent("claude"))
         .unwrap();
-    let today = jiff::civil::date(2026, 11, 28);
+    let now = jiff::civil::date(2026, 11, 28).at(10, 0, 0, 0);
     let edits: Vec<(&str, Edit)> = vec![
         (
             "append",
@@ -101,7 +101,12 @@ fn every_write_that_changes_a_note_keeps_its_text() {
         ),
         (
             "add_todo",
-            Box::new(|s| drop(s.add_todo(Some("Plan"), "pay", None, Source::User).unwrap())),
+            Box::new(|s| {
+                drop(
+                    s.add_todo(Some("Plan"), "pay", None, None, Source::User)
+                        .unwrap(),
+                )
+            }),
         ),
         (
             "set_todo_due",
@@ -112,7 +117,7 @@ fn every_write_that_changes_a_note_keeps_its_text() {
         ),
         (
             "set_todo_done",
-            Box::new(move |s| drop(s.set_todo_done("Plan", 0, "call", true, today).unwrap())),
+            Box::new(move |s| drop(s.set_todo_done("Plan", 0, "call", true, now).unwrap())),
         ),
     ];
     for (what, edit) in edits {
