@@ -1290,7 +1290,7 @@ function selectTerm(editor: EditorRef, terms: readonly string[], text: string) {
   const found = firstTerm(text, terms);
   if (!found) return;
   editor.setSelections([{ anchor: found.start, head: found.end }]);
-  editor.revealPosition(found.start, true);
+  whenLaidOut(editor, () => editor.revealPosition(found.start, true));
 }
 
 /** Whether a dropped or copied file (a `file:` URL or a path) is an image, by its extension. */
@@ -1339,5 +1339,16 @@ function Picture(props: { src: string | null; alt: string; onPress: () => void }
 function placeCaret(editor: EditorRef, line: number, text: string) {
   const column = lineAt(text, line).length;
   editor.setSelections([{ anchor: { line, column }, head: { line, column } }]);
-  editor.scrollToLine(line);
+  whenLaidOut(editor, () => editor.scrollToLine(line));
+}
+
+/**
+ * Runs `scroll` once the editor is laid out: a note just opened has no viewport yet, and the editor's scrolling does
+ * nothing until it has one (its caret's box is `null` till then). Tries for about a second, then gives up.
+ */
+function whenLaidOut(editor: EditorRef, scroll: () => void, tries = 60) {
+  void editor.caretBounds().then((bounds) => {
+    if (bounds) scroll();
+    else if (tries > 0) setTimeout(() => whenLaidOut(editor, scroll, tries - 1), 16);
+  });
 }
