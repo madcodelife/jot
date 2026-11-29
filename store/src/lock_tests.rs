@@ -216,6 +216,12 @@ fn a_locked_note_refuses_every_write() {
                 .add_todo(Some("Plan"), "more", None, None, Source::User)
                 .map(drop),
         ),
+        (
+            "remove_lines",
+            f.store
+                .remove_lines("Plan", 0, "- [ ] call ⏰ 2026-11-20 09:00")
+                .map(drop),
+        ),
         ("rename", f.store.rename("Plan", "Other").map(drop)),
         ("trash", f.store.trash("Plan").map(drop)),
         ("delete", f.store.delete("Plan")),

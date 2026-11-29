@@ -32,6 +32,14 @@ you share the notebook with your AI apps (Claude, Cursor, Codex, …), so they c
 6. A note the user comes back to often can be pinned (⌘K → "Pin", or ⇧⌘P): with nothing typed, pinned notes come
    first under "Pinned", however old, each with a small pin; a search ranks them as any other. A locked note can be
    neither pinned nor unpinned.
+7. Jotting something down needs no note open. Double-press and hold ⌥ in any app and say it; or type it in the field
+   and press ⌥↩, and the panel stays for the next. It goes where a quick thought belongs: a to-do with its reminder
+   when it says a time ("明天 9 点交房租"), else a line of the Inbox note with the time (`- 14:30 buy a keyboard`).
+   The footer says where, with Undo.
+8. Text selected in any app goes to the Inbox with a shortcut the user records in Settings (off by default): quoted
+   under the time and the app it came from ("from Safari"), never read for a time; the notch island confirms it, or
+   says nothing was selected. Jot reads the selection through Accessibility, the permission the double press of ⌥
+   already has.
 
 ## To-dos and reminders
 
@@ -183,8 +191,8 @@ is the notifications' and stays the system's to govern.
 ## What the first version does and doesn't do
 
 Does: the macOS desktop (NSH's AppKit backend), resident in the tray, the floating panel summoned by double-pressing ⌥,
-search-to-create, editing with autosave and a local version history, watching the folder for changes, to-dos and
-desktop reminders, `jot-mcp`
+search-to-create, jotting into the Inbox or a to-do without opening a note (said, typed with ⌥↩, or another app's
+selection captured), editing with autosave and a local version history, watching the folder for changes, to-dos and desktop reminders, `jot-mcp`
 and one-click connection to the AI apps on the Mac, light and dark themes, locked notes, (allowed in Settings) AI
 apps moving notes to the Trash and rewriting them, and importing from Apple Notes.
 

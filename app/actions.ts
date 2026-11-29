@@ -14,6 +14,8 @@ import {
   checkTodo,
   createFromQuery,
   editingInPlace,
+  fileQuery,
+  query,
   errorMessage,
   iconOf,
   isLocked,
@@ -99,8 +101,9 @@ export function actionsFor(target: ActionTarget): Action[] {
       return [
         // A note in the list opens on Return; one already open has nothing to open (Escape puts the caret back).
         ...(target.index === null ? [] : [action("open", t("actions.open"), "enter", () => activate(target.index as number))]),
-        // In a search with a "new note" row: ⌘↩ makes that note, as the row's keycap says.
+        // In a search with a "new note" row: ⌘↩ makes that note, as the row's keycap says; ⌥↩ files the query.
         ...(target.index === null ? [] : createAction()),
+        ...(target.index === null ? [] : fileAction()),
         // In the open note, with the caret on an open to-do: its reminder time.
         ...(target.index === null && caretOnTodo() && !locked ? [action("due", t("actions.due"), T.keys.due, () => void openDueAtCaret())] : []),
         action("reveal", t(`actions.reveal.${desktopOs}`), T.keys.reveal, () => revealNote(title)),
@@ -120,7 +123,7 @@ export function actionsFor(target: ActionTarget): Action[] {
       ];
     }
     case "create":
-      return [action("create", t("actions.create"), "enter", () => activate(target.index))];
+      return [action("create", t("actions.create"), "enter", () => activate(target.index)), ...fileAction()];
     case "summary":
       return [action("todos", t("actions.todos"), "enter", () => activate(target.index))];
     case "todo":
@@ -138,6 +141,17 @@ function createAction(): Action[] {
   const row = rows().find((r) => r.kind === "create");
   return row?.kind === "create" ? [action("create-titled", t("actions.create_titled", { title: row.title }), "mod+enter", () => createFromQuery())] : [];
 }
+
+/** What is typed, filed as a quick note (the inbox, or a to-do when it says a time): ⌥↩ (the panel's own key) runs it. */
+function fileAction(): Action[] {
+  return query().trim() && !todoMode() ? [action("file", t("actions.file"), T.keys.file, () => fileQuery())] : [];
+}
+
+/** "Add to Inbox ⌥↩" in the footer while the "New" row is in focus, beside what Return does: the key is found where it is needed. */
+export const fileFromFooter = computed(() => {
+  const target = targetInFocus();
+  return target?.kind === "create" ? (actionsFor(target).find((a) => a.id === "file") ?? null) : null;
+});
 
 /** The action Return runs on the row in focus (the footer names it); none in the open note, where Return is a line break. */
 export const primaryAction = computed(() => {

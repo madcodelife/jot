@@ -219,6 +219,11 @@ settings:
     grant: Allow…
     fallback: Fallback Shortcut
     footnote: To double-press %{key}, allow Jot in Privacy & Security › Accessibility; until then, use the fallback shortcut.
+    capture: Capture Selection
+    capture_hint: Saves the text selected in any app to the Inbox, with the app’s name
+    capture_taken: Another app uses this shortcut. Record another one.
+    capture_record: Record Shortcut
+    capture_prompt: Type Shortcut
   voice:
     hold: Hold %{key} to Talk
     hold_hint: Hold %{key} in Jot to dictate; double-press and hold %{key} in any app for a quick note.
@@ -334,6 +339,25 @@ voice:
     unavailable: Speech recognition isn’t available on this device
     failed: Couldn’t recognize that
 
+capture:
+  # Where text captured from another app came from, in its inbox entry: "from Safari".
+  from: from %{app}
+  added_inbox: Added to %{note}
+  added_todo: Added a to-do · %{when}
+  failed: "Couldn’t save it: %{error}"
+  locked: The note it goes to is locked. Unlock it first.
+  undo_failed: Couldn’t undo it. The note changed since.
+  island:
+    saved_from: From %{app} · Saved to %{note}
+    nothing: Nothing selected
+    nothing_hint: Select some text, then press the shortcut again
+    access: Jot needs Accessibility access
+    access_hint: Allow Jot in System Settings, then try again
+    locked: The note is locked
+    locked_hint: Unlock it in Jot, then try again
+    failed: Couldn’t save the selection
+    failed_hint: Try again
+
 actions:
   label: Actions
   filter: Search actions…
@@ -351,6 +375,7 @@ actions:
   copied: Copied
   create: Create
   create_titled: Create “%{title}”
+  file: Add to Inbox
   todos: Show To-Dos
   open_note: Open Note
   tick: Complete

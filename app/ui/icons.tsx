@@ -23,6 +23,7 @@ import {
   Settings,
   SmilePlus,
   Sparkles,
+  TextQuote,
   Trash2,
 } from "nsh-icon-lucide";
 
@@ -35,6 +36,8 @@ const ICONS = {
   // A repeating to-do.
   repeat: Repeat,
   mic: Mic,
+  // Text captured from another app's selection (the island).
+  quote: TextQuote,
   // A note iCloud Drive is downloading.
   cloud: CloudDownload,
   // A locked note.

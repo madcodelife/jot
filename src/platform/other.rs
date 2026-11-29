@@ -1,7 +1,7 @@
 //! Platforms without a native implementation yet: no permission is
 //! needed, double taps and holds are not heard, the input source's
-//! language is unknown, there is no iCloud Drive or Apple Notes, and
-//! nothing turns interface sounds off.
+//! language is unknown, there is no iCloud Drive or Apple Notes, nothing
+//! turns interface sounds off, and another app's selection is not read.
 
 use crate::summon::SummonKey;
 
@@ -55,4 +55,9 @@ pub(crate) fn read_apple_notes(
     _on_progress: impl FnMut(u32, u32) + Send + 'static,
 ) -> Result<String, crate::apple_notes::ReadError> {
     Err(crate::apple_notes::ReadError::Unsupported)
+}
+
+/// Not read here yet: the capture shortcut finds nothing selected.
+pub(crate) fn selected_text() -> Option<crate::capture::Selected> {
+    None
 }

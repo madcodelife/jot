@@ -443,6 +443,48 @@ impl Store {
         })
     }
 
+    /// Takes out the lines `text` spans (its lines, without their line breaks), starting at line `line` of the body,
+    /// if they are still exactly those (else `Changed`): what `append` or `add_todo` just added, taken back (the app's
+    /// Undo). The blank line before them goes too when nothing but a blank line or the end follows them, as `append`
+    /// put it there. Fails with `NotFound` when the note is gone.
+    pub fn remove_lines(
+        &self,
+        title: &str,
+        line: usize,
+        text: &str,
+    ) -> Result<NoteMeta, StoreError> {
+        let entry = self
+            .find(&clean_title(title)?)?
+            .ok_or(StoreError::NotFound)?;
+        let wanted: Vec<&str> = text
+            .trim_end_matches(['\n', '\r'])
+            .split('\n')
+            .map(|l| l.trim_end_matches('\r'))
+            .collect();
+        self.try_rewrite(entry, |body| {
+            let all: Vec<&str> = body.split_inclusive('\n').collect();
+            let end = line + wanted.len();
+            let same = all.get(line..end).is_some_and(|found| {
+                found
+                    .iter()
+                    .map(|l| l.trim_end_matches(['\n', '\r']))
+                    .eq(wanted.iter().copied())
+            });
+            if !same {
+                return Err(StoreError::Changed);
+            }
+            let blank = |i: usize| all.get(i).is_some_and(|l| l.trim().is_empty());
+            let start = if line > 0 && blank(line - 1) && (end == all.len() || blank(end)) {
+                line - 1
+            } else {
+                line
+            };
+            let mut out = all[..start].concat();
+            out.push_str(&all[end..].concat());
+            Ok(Some(out))
+        })
+    }
+
     /// Renames a note. Fails with `NotFound` / `AlreadyExists`; changing only the case of a title is allowed.
     pub fn rename(&self, from: &str, to: &str) -> Result<NoteMeta, StoreError> {
         let source = self

@@ -218,6 +218,11 @@ settings:
     grant: 許可…
     fallback: 予備のショートカット
     footnote: "%{key} の 2 回押しには「プライバシーとセキュリティ › アクセシビリティ」で Jot の許可が必要です。使えないときは予備のショートカットで開きます。"
+    capture: 選択したテキストを取り込む
+    capture_hint: どのアプリでも、選択中のテキストをアプリ名つきで受信箱に保存します
+    capture_taken: このショートカットはほかのアプリが使っています。別のものを記録してください。
+    capture_record: ショートカットを記録
+    capture_prompt: キーを押してください
   voice:
     hold: "%{key} 長押しで話す"
     hold_hint: Jot では %{key} を長押しして音声入力。どのアプリでも %{key} を 2 回押して長押しすると、ひとことメモできます。
@@ -333,6 +338,25 @@ voice:
     unavailable: このデバイスでは音声認識を使用できません
     failed: 認識できませんでした
 
+capture:
+  # ほかのアプリから取り込んだテキストの出どころ（受信箱の記録に入ります）：「Safari から」。
+  from: "%{app} から"
+  added_inbox: "%{note}に追加しました"
+  added_todo: やることを追加しました · %{when}
+  failed: 保存できませんでした：%{error}
+  locked: 保存先のノートはロックされています。先にロックを解除してください。
+  undo_failed: 取り消せませんでした。ノートが変更されています。
+  island:
+    saved_from: "%{app} から · %{note}に保存しました"
+    nothing: テキストが選択されていません
+    nothing_hint: テキストを選択してから、もう一度ショートカットを押してください
+    access: Jot にアクセシビリティの許可が必要です
+    access_hint: システム設定で Jot を許可してから、もう一度お試しください
+    locked: ノートはロックされています
+    locked_hint: Jot でロックを解除してから、もう一度お試しください
+    failed: 選択したテキストを保存できませんでした
+    failed_hint: もう一度お試しください
+
 actions:
   label: アクション
   filter: アクションを検索…
@@ -350,6 +374,7 @@ actions:
   copied: コピーしました
   create: 作成
   create_titled: 「%{title}」を作成
+  file: 受信箱に追加
   todos: やることを表示
   open_note: メモを開く
   tick: 完了

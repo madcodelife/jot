@@ -1,8 +1,9 @@
 //! macOS: the Accessibility permission, AppKit's event monitors, the
 //! main dispatch queue for the hold's timer, and the keyboard input source
 //! (Carbon's Text Input Sources), whether iCloud Drive is on, whether
-//! interface sound effects are, and Apple Notes' notes (its scripting,
-//! through `osascript`).
+//! interface sound effects are, Apple Notes' notes (its scripting,
+//! through `osascript`), and the text selected in the app in front (the
+//! Accessibility API, else a copy read from the pasteboard).
 
 use std::cell::{Cell, RefCell};
 use std::ffi::c_void;
@@ -11,9 +12,12 @@ use std::rc::Rc;
 
 use block2::RcBlock;
 use objc2::rc::Retained;
-use objc2::runtime::AnyObject;
-use objc2_app_kit::{NSEvent, NSEventMask, NSEventModifierFlags, NSEventType, NSWorkspace};
-use objc2_foundation::{NSDictionary, NSFileManager, NSNumber, NSString, NSURL};
+use objc2::runtime::{AnyObject, ProtocolObject};
+use objc2_app_kit::{
+    NSEvent, NSEventMask, NSEventModifierFlags, NSEventType, NSPasteboard, NSPasteboardItem,
+    NSPasteboardTypeString, NSRunningApplication, NSWorkspace,
+};
+use objc2_foundation::{NSArray, NSDictionary, NSFileManager, NSNumber, NSString, NSURL};
 
 use crate::summon::{HOLD, Modifiers, SummonKey, Summoner};
 
@@ -22,7 +26,35 @@ unsafe extern "C" {
     fn AXIsProcessTrusted() -> u8;
     fn AXIsProcessTrustedWithOptions(options: *const c_void) -> u8;
     static kAXTrustedCheckOptionPrompt: *const c_void;
+    /// The element of the whole system, retained (the Create Rule).
+    fn AXUIElementCreateSystemWide() -> CfRef;
+    /// An attribute of an element, retained for us; 0 is success.
+    fn AXUIElementCopyAttributeValue(element: CfRef, attribute: CfRef, value: *mut CfRef) -> i32;
+    /// How long calls through `element` wait for the app to answer; 0 is success.
+    fn AXUIElementSetMessagingTimeout(element: CfRef, seconds: f32) -> i32;
 }
+
+#[link(name = "CoreGraphics", kind = "framework")]
+unsafe extern "C" {
+    /// An event source of its own state (`kCGEventSourceStatePrivate`), retained.
+    fn CGEventSourceCreate(state: i32) -> CfRef;
+    /// A key's press or release, retained.
+    fn CGEventCreateKeyboardEvent(source: CfRef, key: u16, down: bool) -> CfRef;
+    fn CGEventSetFlags(event: CfRef, flags: u64);
+    fn CGEventPost(tap: u32, event: CfRef);
+}
+
+/// `kCGEventSourceStatePrivate`: the posted keys carry only the flags set on them, not the keys the user holds.
+const EVENT_SOURCE_PRIVATE: i32 = -1;
+/// `kCGHIDEventTap`: where the system's own key events enter.
+const HID_EVENT_TAP: u32 = 0;
+/// `kCGEventFlagMaskCommand`.
+const FLAG_COMMAND: u64 = 1 << 20;
+/// `kVK_ANSI_C`, the C key's virtual key code.
+const KEY_C: u16 = 8;
+/// How long the app in front may take to answer the Accessibility API, and to put its copy on the pasteboard.
+const ASK_FOR: f32 = 0.5;
+const COPY_WITHIN: std::time::Duration = std::time::Duration::from_millis(600);
 
 /// A Core Foundation object (`CFTypeRef`).
 type CfRef = *const c_void;
@@ -341,4 +373,145 @@ pub(crate) fn read_apple_notes(
     Err(ReadError::of_osascript(&String::from_utf8_lossy(
         &output.stderr,
     )))
+}
+
+/// The text selected in the app in front, and its name: the focused element's selected text (the Accessibility API,
+/// `kAXFocusedUIElement` → `kAXSelectedText`); when that gives none (an app that does not say, such as many web
+/// views), a copy (⌘C, posted) read from the pasteboard, whose contents are put back after. `None` without the
+/// Accessibility permission (neither works then), or when neither gives text. Off the main thread: it waits on the
+/// app.
+pub(crate) fn selected_text() -> Option<crate::capture::Selected> {
+    if !is_trusted() {
+        return None;
+    }
+    let text = accessibility_selection()
+        .filter(|text| !text.trim().is_empty())
+        .or_else(copied_selection)
+        .filter(|text| !text.trim().is_empty())?;
+    Some(crate::capture::Selected {
+        text,
+        app: front_app(),
+    })
+}
+
+/// The name of the app in front ("Safari"); `None` for Jot itself or an app without one.
+fn front_app() -> Option<String> {
+    if NSRunningApplication::currentApplication().isActive() {
+        return None;
+    }
+    let name = NSWorkspace::sharedWorkspace()
+        .frontmostApplication()?
+        .localizedName()?
+        .to_string();
+    (!name.trim().is_empty()).then_some(name)
+}
+
+/// `element`'s attribute `name`, retained for the caller (who releases it); `None` when the app gives none.
+fn ax_attribute(element: CfRef, name: &str) -> Option<CfRef> {
+    let name = NSString::from_str(name);
+    let mut value: CfRef = std::ptr::null();
+    // SAFETY: `element` is a live AXUIElement; `name` is a valid NSString (a CFString, toll-free bridged) that
+    // outlives the call; `value` is a live out pointer, which the call fills with a retained object on success.
+    let error = unsafe {
+        AXUIElementCopyAttributeValue(element, Retained::as_ptr(&name).cast(), &mut value)
+    };
+    (error == 0 && !value.is_null()).then_some(value)
+}
+
+/// The selected text of the focused element, through the Accessibility API.
+fn accessibility_selection() -> Option<String> {
+    // SAFETY: a plain constructor; the element is ours to release, once, below.
+    let system = unsafe { AXUIElementCreateSystemWide() };
+    if system.is_null() {
+        return None;
+    }
+    // SAFETY: `system` is a live element. A slow app makes the calls below give up rather than wait the default 6 s.
+    unsafe { AXUIElementSetMessagingTimeout(system, ASK_FOR) };
+    let focused = ax_attribute(system, "AXFocusedUIElement");
+    let text = focused.and_then(|focused| {
+        let selected = ax_attribute(focused, "AXSelectedText");
+        // SAFETY: `focused` came from a Copy function: ours to release, once, and not used after.
+        unsafe { CFRelease(focused) };
+        let selected = selected?;
+        // SAFETY: `selected` is a valid CF object, retained for us; a CFString is toll-free bridged to NSString,
+        // borrowed for the copy, then released once and not used after.
+        unsafe {
+            let text = (CFGetTypeID(selected) == CFStringGetTypeID())
+                .then(|| (*selected.cast::<NSString>()).to_string());
+            CFRelease(selected);
+            text
+        }
+    });
+    // SAFETY: `system` came from a Create function: ours to release, once, and not used after.
+    unsafe { CFRelease(system) };
+    text
+}
+
+/// The pasteboard's items, each type's data copied out, to put back after.
+fn pasteboard_items(pasteboard: &NSPasteboard) -> Vec<Retained<NSPasteboardItem>> {
+    let Some(items) = pasteboard.pasteboardItems() else {
+        return Vec::new();
+    };
+    items
+        .iter()
+        .map(|item| {
+            let copy = NSPasteboardItem::new();
+            for kind in item.types().iter() {
+                if let Some(data) = item.dataForType(&kind) {
+                    copy.setData_forType(&data, &kind);
+                }
+            }
+            copy
+        })
+        .collect()
+}
+
+/// The selection copied by the app in front (⌘C posted to it) and read from the pasteboard, which then has what it
+/// had before again. `None` when the app copied nothing within `COPY_WITHIN` (nothing selected, or no Copy there).
+fn copied_selection() -> Option<String> {
+    let pasteboard = NSPasteboard::generalPasteboard();
+    let before = pasteboard.changeCount();
+    let kept = pasteboard_items(&pasteboard);
+    post_copy();
+    let deadline = std::time::Instant::now() + COPY_WITHIN;
+    while pasteboard.changeCount() == before {
+        if std::time::Instant::now() >= deadline {
+            return None;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    // SAFETY: the framework's constant, which lives as long as the process.
+    let text = pasteboard
+        .stringForType(unsafe { NSPasteboardTypeString })
+        .map(|text| text.to_string());
+    pasteboard.clearContents();
+    if !kept.is_empty() {
+        let items: Vec<Retained<ProtocolObject<dyn objc2_app_kit::NSPasteboardWriting>>> = kept
+            .into_iter()
+            .map(ProtocolObject::from_retained)
+            .collect();
+        pasteboard.writeObjects(&NSArray::from_retained_slice(&items));
+    }
+    text
+}
+
+/// Posts ⌘C, a press and a release of C with Command alone, to the app in front.
+fn post_copy() {
+    // SAFETY: plain CoreGraphics calls; each object made here is ours to release, once, after its last use. A null
+    // source is allowed (the events then have the default source); a null event is not posted.
+    unsafe {
+        let source = CGEventSourceCreate(EVENT_SOURCE_PRIVATE);
+        for down in [true, false] {
+            let event = CGEventCreateKeyboardEvent(source, KEY_C, down);
+            if event.is_null() {
+                continue;
+            }
+            CGEventSetFlags(event, FLAG_COMMAND);
+            CGEventPost(HID_EVENT_TAP, event);
+            CFRelease(event);
+        }
+        if !source.is_null() {
+            CFRelease(source);
+        }
+    }
 }

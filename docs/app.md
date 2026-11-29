@@ -1,8 +1,9 @@
 # The app
 
 The app's Rust face (`jot/native`), the island, the list's rows and their motion, the to-do view's motion and Jot's
-sounds, the open note's keys and live preview, a note's emoji, row actions, importing from Apple Notes, updates and
-packaging. Part of [the architecture](architecture.md).
+sounds, the open note's keys and live preview, a note's emoji, row actions, jotting without opening a note (quick
+notes, ⌥↩ and the capture shortcut), importing from Apple Notes, updates and packaging. Part of [the
+architecture](architecture.md).
 
 ## The app's Rust face (`jot/native`, src/)
 
@@ -19,6 +20,7 @@ class Notes {                                   // wraps jot_store::Store
   write(title: string, body: string): NoteMeta; // the editor's autosave
   create(title: string, body: string): NoteMeta;
   append(title: string, text: string): NoteMeta;   // after one blank line; creates the note (source "user") if missing
+  removeLines(title: string, line: number, text: string): NoteMeta;  // the lines `text` spans from `line`, if still exactly those (else ERR_JOT_CHANGED), with the blank line `append` put before them: Undo of a filing
   rename(from: string, to: string): NoteMeta;
   delete(title: string): void;                  // for good; the app uses trash
   trash(title: string): TrashedNote;            // to the system trash; ERR_JOT_NOT_FOUND
@@ -168,6 +170,15 @@ module SoundEffects {                           // the system's setting for inte
   // com.apple.sound.uiaudio.enabled read with CFPreferences (absent: on); no permission. true elsewhere.
   systemAllows(): boolean;
 }
+
+module Capture {                                // the capture shortcut (src/capture.rs; Jotting without a note, below)
+  // The text selected in the app in front and its name (null for Jot itself); null when nothing is selected, without
+  // the Accessibility permission, or off macOS. Off the engine thread (it waits on the app).
+  selection(): Promise<CapturedText | null>;
+  // The inbox entry of captured text: "- HH:mm <from>", then each line quoted under it ("  > …"); null for blank text.
+  entry(text: string, time: string /* "HH:mm" */, from: string | null /* "from Safari", in Jot's language */): string | null;
+}
+interface CapturedText { text: string; app?: string | null }
 ```
 Dictation listens with `nsh-extra`'s `Speech` (`import { Speech } from "nsh-extra"`; `Cargo.toml` turns on its
 `speech` feature, which brings the macOS microphone entitlement); headless tests speak through its fake,
@@ -520,7 +531,8 @@ in its frontmatter, [storage.md](storage.md#pinned-notes-storesrcpinrs); the foo
 lock / unlock (no key), move to trash ⌃X (Windows / Linux Ctrl+D; keys in `app/ui/tokens.ts`). A locked note has
 "Unlock" for "Lock" and no rename, emoji, pin / unpin (a note pinned before it was locked stays pinned) or reminder time; ⌃X on it says to unlock it first (`ERR_JOT_LOCKED`). "New" row:
 create (its second line names no key: "A new, empty note"; its ⌘↩ keycap shows while another row is selected, and
-selected itself, the footer's "Create ↩" says it); today's row: show to-dos; a to-do: open its note, tick ⌘↩, its
+selected itself, the footer's "Create ↩" says it) and add to the inbox ⌥↩ (the footer shows it beside "Create ↩"; a
+note's actions in a search list it too: [Jotting without a note](#jotting-without-a-note-appquicknotets-srccapturers)); today's row: show to-dos; a to-do: open its note, tick ⌘↩, its
 reminder time ⇧⌘D (and "Remove Reminder" when it has one); in the open note, the caret's to-do's reminder time ⇧⌘D.
 The action panel sits on the footer at the panel's right and grows up; over a short list it rises into the search
 field, and the field's microphone steps aside while it is open (its top edge would cut across it).
@@ -528,7 +540,8 @@ field, and the field's microphone steps aside while it is open (its top edge wou
 trashed. Moving to the trash slides the row out to the left before the rows below close the gap ([The list's
 motion](#the-lists-motion-appuinotelisttsx)) and turns the footer into "Moved to the Trash" with Undo for
 5 s (`T.timing.undoFor`); while it shows, ⌘Z takes the trashed notes back one at a time, the last first (an undo stack);
-then ⌘Z is the search field's again. With the note's text focused, Ctrl+D stays the editor's (select the next
+then ⌘Z is the search field's again. The footer offers one undo at a time: moving a note to the Trash ends the undo
+of a filing (⌥↩), and a filing ends the Trash's. With the note's text focused, Ctrl+D stays the editor's (select the next
 occurrence); macOS's ⌃X is no text key.
 
 The footer (app/ui/Panel.tsx) is Raycast's: no rule above it, a round settings button on the left (a notice or
@@ -557,6 +570,52 @@ locked note's history can be read; its Restore is disabled, saying "Unlock the n
 island's "Rewrote" opens the note with its history over it. The app gives `Notes.keepHistory` the history folder as
 it opens a notes folder (`VersionHistory.path()`); the tests' stand-in gives none, and app/tests/history.test.tsx a
 folder of its own.
+
+## Jotting without a note (app/quicknote.ts, src/capture.rs)
+
+Three ways put something in the notes without opening one; `app/quicknote.ts` decides where it goes, so they file
+alike.
+
+- **A quick note** (the double press of ⌥ held, in any app, while dictation is on): what is said goes, when it ends, to `fileQuickNote`. With a time phrase (`When.parse`), it is a to-do with that reminder in
+  the to-do note (`Notes.addTodo`; the phrase and a lead-in such as "remind me to" taken out); else a line of the inbox
+  note (`voice.inbox`: "Inbox", 收件箱), `- HH:mm text`, after a blank line (`Notes.append`, which makes the note the
+  first time). The island says where.
+- **⌥↩ in the panel's field** (`T.keys.file`; `fileQuery` in app/store.ts): what is typed is filed as a quick note is,
+  the field is cleared and the panel stays, ready for the next. The footer says where ("Added to Inbox", "Added a
+  to-do · tomorrow 09:00") with Undo for `T.timing.undoFor`, as after a note went to the Trash: Undo (or ⌘Z) takes out
+  exactly the lines it wrote (`Notes.removeLines`, which refuses lines changed since: the footer says it could not
+  undo), and the note too when the filing made it and it is empty again, and puts what was typed back in an empty
+  field. Only for a query: with nothing typed, or the to-do view's word, ⌥↩ does nothing; in the note's text, a
+  title being renamed, the reminder time picker and while dictating, the key is theirs. A locked inbox (or to-do note)
+  files nothing and the footer says so. The "New" row shows "Add to Inbox ⌥↩" in the footer beside "Create ↩", and the
+  action panel of a search lists it ([Row actions](#row-actions-appactionsts)).
+- **The capture shortcut** (Settings › Summon & Shortcuts › Capture Selection; off until recorded): from any app, the
+  text selected there goes to the inbox, never read for a time, as the inbox's lines start, with where it came from,
+  each of its lines quoted under it (`Capture.entry`; the user's line breaks kept, trailing spaces and extra blank lines
+  dropped):
+
+  ```markdown
+  - 14:30 from Safari
+    > The selected text,
+    > line by line.
+  ```
+
+  The quote keeps the entry one item of the inbox's list and the text out of Jot's reading: a `- [ ]` in it is no
+  to-do. The island confirms it as it confirms a quick note ("From Safari · Saved to Inbox", the first line, the check;
+  a quote for the microphone), or says "Nothing selected", that Jot needs Accessibility access (asked for at once), or
+  that the note is locked. `Capture.selection` reads the selection on macOS through the Accessibility API: the
+  system-wide element's `AXFocusedUIElement`, then its `AXSelectedText`, waiting on the app 0.5 s at most. When that
+  gives nothing (many web views and Electron apps say nothing), it posts ⌘C (a private event source, so the user's
+  held keys do not mix in) and waits up to 600 ms for the pasteboard to change; the text copied is read and the
+  pasteboard gets back every item and type it had. Nothing changed: nothing selected. Both need the Accessibility
+  permission the double press of ⌥ needs. Elsewhere `selection` is `null`.
+
+  The shortcut is any key with ⌃, ⌥ or ⌘ (Shift alone would take a letter from typing), recorded in place
+  (`ShortcutField` in app/ui/controls.tsx): pressed, it waits ("Type Shortcut") and takes the next such key by its
+  physical key (`keystrokeOf`, so ⌥C is `alt+c`, not "ç"); Escape stops waiting, Delete turns it off; the fallback
+  shortcut is refused. It is kept as `jot.capture.shortcut` (`keymap`'s form) and registered with `GlobalShortcut`
+  (App.tsx, `watchCaptureShortcut`); while the recorder waits it is given back, so its own keys reach the recorder.
+  Another app holding it: the row says so ("Another app uses this shortcut").
 
 ## The tray's icon (app/ink.ts, app/trayink.ts)
 

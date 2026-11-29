@@ -10,7 +10,7 @@ A lock is two marks, either of which makes the note locked (`NoteMeta::locked`):
 - **`locked: true` in the frontmatter** (a top-level line, `true` in any case, quoted or not, a `# comment` after
   it allowed), so the lock travels with the text to other devices.
 
-Every write of the store (`write`, `append`, `set_todo_done`, `set_todo_due`, `add_todo` into the note, `rename`,
+Every write of the store (`write`, `append`, `remove_lines`, `set_todo_done`, `set_todo_due`, `add_todo` into the note, `rename`,
 `delete`, `trash`, `replace`, `restore_version`, `resolve` with `UseOther`, `set_icon`, `clear_icon`) checks both before it touches the file and fails with
 `StoreError::Locked`, the file left as it was. `lock` writes the frontmatter (mtime kept: locking is no change of
 the note; the write sets the time on the temporary file before the rename) and then the flag; `unlock` clears the

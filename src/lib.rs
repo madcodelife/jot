@@ -25,6 +25,8 @@
 //!   effects.
 //! - [`VersionHistory`]: where the notes' earlier versions are kept, which
 //!   `Notes::keep_history` takes.
+//! - [`Capture`]: the text selected in the app in front, and the inbox
+//!   entry it becomes (the capture shortcut).
 //!
 //! Platform code lives in `platform/<os>.rs` behind one interface, so
 //! `App.tsx` never checks the platform for these.
@@ -32,6 +34,7 @@
 mod activity;
 mod ai_access;
 mod apple_notes;
+mod capture;
 mod connect;
 mod connections;
 mod folder;
@@ -59,6 +62,7 @@ use nsh_extra as _;
 pub use activity::{ActivityLog, AgentAction, AgentActivity};
 pub use ai_access::AiAccess;
 pub use apple_notes::{AppleNotes, AppleNotesImport};
+pub use capture::{Capture, CapturedText};
 pub use connections::{AiClient, Connections, GenericSetup, ManualReason};
 pub use folder::{FailedNote, Folder, ICloudDrive, MovedNotes, RenamedNote};
 pub use input_source::InputSource;
@@ -89,5 +93,6 @@ fn native(registry: &mut Registry) {
         .module::<AppleNotes>()
         .module::<NativeBuild>()
         .module::<SoundEffects>()
-        .module::<VersionHistory>();
+        .module::<VersionHistory>()
+        .module::<Capture>();
 }

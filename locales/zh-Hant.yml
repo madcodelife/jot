@@ -217,6 +217,11 @@ settings:
     grant: 前往授權…
     fallback: 備用快速鍵
     footnote: 連按兩下 %{key} 需要在「隱私權與安全性 › 輔助使用」裡允許 Jot；無法使用時用備用快速鍵叫出。
+    capture: 收錄選取的文字
+    capture_hint: 把任何 App 裡選取的文字記進收件匣，附上來自哪個 App
+    capture_taken: 這個快速鍵已被其他 App 佔用，請換一個。
+    capture_record: 錄製快速鍵
+    capture_prompt: 請按下快速鍵
   voice:
     hold: 按住 %{key} 說話
     hold_hint: 在 Jot 裡按住 %{key} 說話；在任何 App 裡連按兩下 %{key} 並按住，隨口記一句。
@@ -332,6 +337,25 @@ voice:
     unavailable: 這台裝置無法使用語音辨識
     failed: 沒能辨識出來
 
+capture:
+  # 從其他 App 收錄的文字在收件匣裡註明來源：「來自 Safari」。
+  from: 來自 %{app}
+  added_inbox: 已記進%{note}
+  added_todo: 已加待辦 · %{when}
+  failed: 沒能記下：%{error}
+  locked: 要記進的筆記已鎖定，請先解鎖。
+  undo_failed: 沒能復原：筆記已經改過了。
+  island:
+    saved_from: 來自 %{app} · 已記進%{note}
+    nothing: 沒有選取文字
+    nothing_hint: 先選取一段文字，再按一次快速鍵
+    access: Jot 需要輔助使用權限
+    access_hint: 在系統設定裡允許 Jot 後再試
+    locked: 筆記已鎖定
+    locked_hint: 在 Jot 裡解鎖後再試
+    failed: 沒能記下選取的文字
+    failed_hint: 再試一次
+
 actions:
   label: 動作
   filter: 搜尋動作…
@@ -349,6 +373,7 @@ actions:
   copied: 已拷貝
   create: 新增
   create_titled: 新增「%{title}」
+  file: 記進收件匣
   todos: 查看待辦
   open_note: 開啟筆記
   tick: 勾選

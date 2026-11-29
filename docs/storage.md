@@ -125,7 +125,7 @@ below). Two things a synced folder does that a local one does not:
     body empty (search matches its title only, `todos` has none of its to-dos until it is here), and the system is
     asked for it: `NSFileManager startDownloadingUbiquitousItemAtURL:` (another File Provider, which that call
     refuses, gets a thread of its own that reads one byte: one per file at a time);
-  - anything that changes it (`write`, `append`, the to-do edits, `trash`; `rename` of a placeholder) fails with
+  - anything that changes it (`write`, `append`, `remove_lines`, the to-do edits, `trash`; `rename` of a placeholder) fails with
     `StoreError::NotDownloaded` and leaves it as it is; renaming a dataless file needs no download and works;
   - the watcher also reports placeholders coming and going; the app reads the folder again every 2 s while a note
     is downloading, as a file filled in place may not reach the watcher.
@@ -210,6 +210,10 @@ impl Store {
     /// None or several places (overlapping ones counted) change nothing: `Edited::Matches(count)`. `NotFound`; an
     /// `InvalidInput` I/O error for an empty `old` or a body that would start with a `---` block. `edit_note` calls it.
     pub fn edit(&self, title: &str, old: &str, new: &str) -> Result<Edited, StoreError>;
+    /// Takes out the lines `text` spans from body line `line`, if they are still exactly those (else `Changed`), with
+    /// the blank line `append` put before them when only a blank line or the end follows: what `append` or `add_todo`
+    /// just wrote, taken back (the app's Undo of ⌥↩). Fails with `NotFound`.
+    pub fn remove_lines(&self, title: &str, line: usize, text: &str) -> Result<NoteMeta, StoreError>;
     /// Fails with `NotFound` / `AlreadyExists`.
     pub fn rename(&self, from: &str, to: &str) -> Result<NoteMeta, StoreError>;
     /// Deletes the file for good. Only the app calls it (the app's own delete goes through `trash`).

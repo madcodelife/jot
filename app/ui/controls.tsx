@@ -1,16 +1,16 @@
 // The settings window's controls, macOS 26's in look: a switch, a pop-up
-// button, a push button and a time field. Each
+// button, a push button, a time field and a shortcut recorder. Each
 // is an `nsh/base` component (behavior, focus, keys, accessibility), drawn
 // from the `sys-*` tokens, which no Jot theme overrides: they follow the
 // appearance, in the system's accent, as macOS's own settings do (a
 // `primary` push button too: the settings are the system's, the themes only
 // dress the panel). Motion is the app's springs (`app/ui/motion.ts`).
-import { createAnimatedValue, effect, Text, token, untracked, View, type JSX } from "nsh";
+import { createAnimatedValue, effect, signal, Text, token, untracked, View, type JSX, type KeyEvent, type ViewRef } from "nsh";
 import { Button, Select, Switch, TimeField } from "nsh/base";
 import { Icon, type IconName } from "./icons";
 import { springTo } from "./motion";
 import { fade } from "./themes";
-import { T } from "./tokens";
+import { canonicalKeystroke, keyCaps, keystrokeOf, T } from "./tokens";
 
 /** The type of the settings: macOS's 13-point controls, 11-point captions. */
 export const FORM = { label: 13, hint: 11, control: 13, height: 24, radius: 6 } as const;
@@ -173,5 +173,70 @@ export function Hint(props: { children: JSX.Element; tone?: "muted" | "late" }) 
     <Text class={props.tone === "late" ? "text-sys-red" : "text-sys-muted"} style={{ fontSize: FORM.hint, lineHeight: 14 }}>
       {props.children}
     </Text>
+  );
+}
+
+/**
+ * A shortcut recorder, as macOS's Keyboard Shortcuts: the keys in a field's outline (or "Record Shortcut" while there
+ * are none); pressed, it waits for the keys ("Type Shortcut") and takes the next combination with ⌃, ⌥ or ⌘. Escape
+ * stops waiting, Delete clears it; a press elsewhere stops too. `refuse` are keys it never takes (Jot's own). While it
+ * waits, `onRecording(true)` lets the app give back a global shortcut it holds, so the keys reach it.
+ */
+export function ShortcutField(props: {
+  value: string | null;
+  onChange: (value: string | null) => void;
+  onRecording?: (recording: boolean) => void;
+  refuse?: readonly string[];
+  label: string;
+  placeholder: string;
+  prompt: string;
+  testID?: string;
+}) {
+  const recording = signal(false);
+  let view: ViewRef | undefined;
+  const record = (on: boolean) => {
+    if (untracked(recording) === on) return;
+    recording.set(on);
+    props.onRecording?.(on);
+  };
+  const keyDown = (event: KeyEvent) => {
+    if (!untracked(recording)) return;
+    const m = event.modifiers;
+    const plain = !m.control && !m.alt && !m.shift && !m.platform;
+    if (plain && event.key === "Escape") return record(false);
+    if (plain && (event.key === "Backspace" || event.key === "Delete")) {
+      record(false);
+      return props.onChange(null);
+    }
+    const keys = keystrokeOf(event);
+    if (!keys || props.refuse?.some((taken) => canonicalKeystroke(taken) === keys)) return;
+    record(false);
+    props.onChange(keys);
+  };
+  const shown = () => (recording() ? props.prompt : props.value ? keyCaps(props.value).join(keyCaps(props.value).every((k) => [...k].length === 1) ? "" : "+") : props.placeholder);
+  return (
+    <View
+      testID={props.testID}
+      ref={(r) => {
+        view = r;
+      }}
+      role="button"
+      accessibilityLabel={props.label}
+      accessibilityValue={{ text: props.value ? keyCaps(props.value).join(" ") : props.placeholder }}
+      focusable
+      captureKeys={recording() ? "all" : "none"}
+      onPress={() => {
+        record(!untracked(recording));
+        view?.focus();
+      }}
+      onKeyDown={keyDown}
+      onBlur={() => record(false)}
+      class={`flex-row items-center justify-center border ${recording() ? "bg-sys-input border-sys-accent" : "bg-sys-input border-sys-input-edge"} ${fade()}`}
+      style={{ height: FORM.height, minWidth: 110, paddingHorizontal: 8, borderRadius: FORM.radius }}
+    >
+      <Text class={props.value && !recording() ? "text-sys-fg" : "text-sys-muted"} style={{ fontSize: FORM.control, numberOfLines: 1 }}>
+        {shown()}
+      </Text>
+    </View>
   );
 }
