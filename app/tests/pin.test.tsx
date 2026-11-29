@@ -219,7 +219,7 @@ test("the list holds the pinned notes however old, and the latest others up to a
 });
 
 const noteRow = (title: string, modified: number, index: number, pinned = false): ListRow => ({
-  row: { kind: "note", meta: { title, modified, source: null, preview: "", downloading: false, locked: false, icon: null, pinned } as NoteMeta, snippet: "", terms: [] },
+  row: { kind: "note", meta: { title, modified, source: null, preview: "", downloading: false, locked: false, icon: null, pinned } as NoteMeta, snippet: "", terms: [], bodyHit: false },
   index,
   leaving: false,
 });
