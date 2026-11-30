@@ -481,8 +481,8 @@ has no focus, no caret counts: everything shows rendered.
 - **Inline syntax**: emphasis's `**` / `__` / `*` / `_` / `~~`, code's backticks, a link's `[` and `](target)` (an
   image's `![` too), a link to another note's `[[` and `]]` (and its title and `|` when it shows other words): both
   marks of a span show while a caret or a selection is in it or at either end; hidden otherwise. Its words: bold,
-  italic, struck through, in the link colour (an image shows its alt words, no picture; a link to a note no one has
-  made yet is muted and underlined), code in the code font on a faint fill.
+  italic, struck through, in the link colour (an image shows its alt words, its picture under its line; a link to a
+  note no one has made yet is muted and underlined), code in the code font on a faint fill.
 - **Headings**: levels 1 to 3 at 1.5, 1.3 and 1.15 times the body (`T.type.headings`), bold, in the heading colour;
   4 to 6 bold at the body's size. The row grows with its text (NSH grows the line height in proportion).
 - **To-dos**: `- [ ]` (dash to bracket) is a drawn box, `- [x]` a filled one with a tick (`labelStyle`); its text
@@ -509,15 +509,22 @@ has no focus, no caret counts: everything shows rendered.
   more has columns of its own. Touched anywhere, the whole table shows as written, every row's syntax muted, as a
   fenced block's fences do, so its columns do not move while it is edited.
 
-- **Images** (`![words](path)` to an image file of the notes folder, `imageLinks`): NSH's editor draws no picture or
-  view between lines (a decoration is text, a label's box holds text), so the note's images show as a strip of
-  pictures under its text (`Picture`, 88 points tall, as wide as their shape between 56 and 220, the action's
-  corners), in the order of the text, each one read through the store (`Notes.image`, a `data:` URL: the app reads
-  no file itself). A press on one puts the caret on its line. In the text, off the caret, the whole link is a faint
-  chip of its words, or of its file's name (`Trip 2026-11-28 09.15.03.png`); with the caret in it or at either end,
-  its Markdown as written, its words in the link colour. One not on this Mac yet, or missing, is a box of its name
-  until it is here (looked for again as the folder changes). A remote image (`https:`) is not fetched: its words in
-  the link colour, as a link's, and no picture; so is one in code.
+- **Images** (`![words](path)` to an image file of the notes folder, `imageLinks`): each shows under the line that
+  links it, in a block of the editor's (NSH's `Editor` `blocks` / `renderBlock`: room between two lines holding the
+  app's content, which is no text: the caret moves past it, selections and copies leave it out). Several on one line
+  stack under it in their order. A block's height is given with it (the editor measures nothing), so it comes from
+  the image's size as the store reads it from the file's header (`Notes.image`: a `data:` URL, the app reads no file
+  itself, and its width and height, a turned photo's sides swapped): as wide as its pixels but no wider than the
+  text, and no taller than 320 points, its shape kept (`pictureSize`; one whose size the file does not say, as wide
+  as the text at 4:3), the paper's inset above and below, the action's corners. A block's `id` is the image's target
+  and how many links to it come before (`attachments/a.png#0`), not its line, so typing above it or on its line
+  keeps its content; a block whose line moves is rendered again (NSH renders a block again whenever the app changes
+  it), its image served from NSH's cache of decoded images. Only the blocks in view are made. A press on one puts the
+  caret at the end of its line, where its Markdown shows. In the text, off the caret, the whole link is a faint chip
+  of its words, or of its file's name (`Trip 2026-11-28 09.15.03.png`); with the caret in it or at either end, its
+  Markdown as written, its words in the link colour. One not on this Mac yet, or missing, is a box of its name, 40
+  points tall, until it is here (looked for again as the folder changes). A remote image (`https:`) is not fetched:
+  its words in the link colour, as a link's, and no block; so is one in code.
 
 Selected text is inked by more decorations over the selection (`SELECTED`); they carry a class alone, so labels and
 sizes stay as they are, and a line a selection covers shows its syntax anyway. Labelled ranges never overlap (NSH

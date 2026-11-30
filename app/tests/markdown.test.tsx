@@ -139,13 +139,24 @@ test("an image of the notes folder is one chip of its words, or its file's name,
   expect(shown("- ![](<a b.png>)")).toEqual(["syntax:-→•", "image:![](<a b.png>)→a b.png"]);
 });
 
-test("the images under the note: the folder's own, by line, none in code, none remote", () => {
+test("the images under their lines: the folder's own, by line, none in code, none remote", () => {
   const lines = ["# 旅行", "![](attachments/a%20b.png) 和 ![海](sea.JPG)", "```", "![](code.png)", "```", "`![](span.png)`", "![](https://x.com/r.png)", "![](/abs.png)", "![](doc.pdf)"];
   expect(imageLinks(lines).map((i) => `${i.line}:${i.target}:${i.alt}`)).toEqual(["1:attachments/a%20b.png:", "1:sea.JPG:海"]);
   expect(isLocalImage("attachments/x.png?v=1")).toBe(true);
   for (const target of ["https://x.com/a.png", "file:///a.png", "data:image/png;base64,x", "/a.png", "a.md"]) expect(isLocalImage(target)).toBe(false);
   expect(fileName("attachments/%E4%BC%9A%E8%AE%AE%201.png")).toBe("会议 1.png");
   expect(fileName("a/%E4.png")).toBe("%E4.png");
+});
+
+test("an image's id is its target and how many links to it come before: lines typed above keep it", () => {
+  const ids = (lines: string[]) => imageLinks(lines).map((i) => `${i.line}:${i.id}`);
+  const note = ["![](a.png) ![](b.png)", "words", "![again](a.png)"];
+  expect(ids(note)).toEqual(["0:a.png#0", "0:b.png#0", "2:a.png#1"]);
+  // A line typed above, or words on its line: the same ids, the lines moved.
+  expect(ids(["new", ...note])).toEqual(["1:a.png#0", "1:b.png#0", "3:a.png#1"]);
+  expect(ids(["see ![](a.png) and ![](b.png)", "words", "![again](a.png)"])).toEqual(["0:a.png#0", "0:b.png#0", "2:a.png#1"]);
+  // One in code takes no number.
+  expect(ids(["`![](a.png)`", "![](a.png)"])).toEqual(["1:a.png#0"]);
 });
 
 test("labelled marks never overlap, whatever the line", () => {

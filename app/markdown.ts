@@ -17,10 +17,10 @@
 // A link to another note, `[[Title]]` (or `[[Title|words]]`), shows its title
 // (or its words) in the link colour, its brackets hidden; one to a note that
 // is not there is muted and underlined (`noteLinks`).
-// An image of the notes folder (`![](attachments/…)`) is drawn under the text
-// (app/ui/Paper.tsx: the editor draws no pictures between lines); in the
-// line, away from the caret, its Markdown stands for a chip of its words, or
-// of its file's name (`imageLinks`).
+// An image of the notes folder (`![](attachments/…)`) is drawn under its line
+// (app/ui/Paper.tsx, in a block of the editor's); in the line, away from the
+// caret, its Markdown stands for a chip of its words, or of its file's name
+// (`imageLinks`).
 import { taskLine, type Span } from "./tasks";
 
 /**
@@ -385,18 +385,33 @@ export function fileName(target: string): string {
   }
 }
 
+/** An image of the notes folder in a note, as the paper draws it under its line. */
+export interface NoteImageLink extends ImageLink {
+  /** Its line. */
+  line: number;
+  /**
+   * Its name among the note's images: its target and how many links to that target come before it
+   * (`attachments/a.png#0`), so typing above it, or on its line, keeps it.
+   */
+  id: string;
+}
+
 /**
  * The images of the notes folder in `lines` (`![](attachments/…)`), in order, with their lines: what the paper draws
- * under the text. None in fenced code or code spans; a remote image (`https:`) is left out: it is not fetched.
+ * under their lines. None in fenced code or code spans; a remote image (`https:`) is left out: it is not fetched.
  */
-export function imageLinks(lines: readonly string[]): (ImageLink & { line: number })[] {
+export function imageLinks(lines: readonly string[]): NoteImageLink[] {
   const fenced = fencedLines(lines);
-  const out: (ImageLink & { line: number })[] = [];
+  const out: NoteImageLink[] = [];
+  const seen = new Map<string, number>();
   lines.forEach((line, i) => {
     if (fenced[i] || !line.includes("![")) return;
     const code = [...line.matchAll(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
     for (const image of imagesIn(line)) {
-      if (image.local && code.every((c) => image.end <= c.start || image.start >= c.end)) out.push({ ...image, line: i });
+      if (!image.local || code.some((c) => image.end > c.start && image.start < c.end)) continue;
+      const n = seen.get(image.target) ?? 0;
+      seen.set(image.target, n + 1);
+      out.push({ ...image, line: i, id: `${image.target}#${n}` });
     }
   });
   return out;

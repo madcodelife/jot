@@ -27,13 +27,23 @@
 // A link to another note (`[[Title]]`) opens it with a ⌘-click, or ⌘↩ with
 // the caret in it; typing `[[` lists the notes' titles to complete it with.
 // An image pasted (⌘V) or dropped on the note is saved in the notes folder's
-// `attachments` folder and linked at the caret (`![](attachments/…)`); the
-// note's images show as a strip of pictures under its text (the editor draws
-// none between lines), a press on one going to its line.
-import { cleanup, Clipboard, computed, createAnimatedValue, effect, Image, keymap, Notifications, Scroll, signal, Text, token, untracked, View } from "nsh";
-import { Button, Editor, type EditorCompletionRequest, type EditorDecoration, type EditorDefinitionRequest, type EditorPosition, type EditorRef, type EditorSelection } from "nsh/base";
+// `attachments` folder and linked at the caret (`![](attachments/…)`); each
+// of the note's images shows under its line, in a block of the editor's (room
+// between lines that is no text), a press on one going to its line.
+import { cleanup, Clipboard, computed, createAnimatedValue, effect, Image, keymap, Notifications, signal, Text, token, untracked, View } from "nsh";
+import {
+  Button,
+  Editor,
+  type EditorBlock,
+  type EditorCompletionRequest,
+  type EditorDecoration,
+  type EditorDefinitionRequest,
+  type EditorPosition,
+  type EditorRef,
+  type EditorSelection,
+} from "nsh/base";
 import { t } from "nsh/i18n";
-import { When, type Conflict } from "jot/native";
+import { When, type Conflict, type NoteImage } from "jot/native";
 import { caretOnTodo, openDuePicker, setEditorDue } from "../due";
 import { setEditorHistory } from "../history";
 import { codeBlocks, continuation, fenceMark, fencedLines, fileName, imageLinks, isQuote, lineMarks, linkKey, linkTyped, noteLinks, tableBlocks, tableMarks, tableSyntax, type Mark, type MarkKind } from "../markdown";
@@ -135,11 +145,10 @@ const MARK_CLASS: Record<MarkKind, string> = {
   image: "",
 };
 
-/**
- * The room a table's row has across the paper: the panel with a note open, less the sidebar, the paper's inset and its
- * margins, and a little to spare (a row wider than this would wrap).
- */
-const TABLE_ROOM = T.size.editorWidth - T.size.sidebar - T.size.inset * 3 - PAPER_X * 2 - 12;
+/** The width of the paper's text: the panel with a note open, less the sidebar, the paper's inset and its margins. */
+const TEXT_WIDTH = T.size.editorWidth - T.size.sidebar - T.size.inset * 3 - PAPER_X * 2;
+/** The room a table's row has across the paper: the text's width, and a little to spare (a row wider than this would wrap). */
+const TABLE_ROOM = TEXT_WIDTH - 12;
 /** How a table's cell sets its words in its box, by its column's alignment. */
 const CELL_ALIGN = { left: "flex-start", center: "center", right: "flex-end" } as const;
 
@@ -165,7 +174,7 @@ function labelLook(m: Mark): Pick<EditorDecoration, "labelClass" | "labelStyle">
     };
   }
   if (m.kind === "rule") return { labelClass: "bg-paper-fg/15", labelStyle: { width: m.width, height: 1 } };
-  // An image, drawn under the text: a faint chip of its words or its file's name.
+  // An image, drawn under its line: a faint chip of its words or its file's name.
   if (m.kind === "image") {
     return {
       labelClass: `bg-paper-fg/7 text-paper-muted text-[${T.type.meta}px]`,
@@ -177,8 +186,22 @@ function labelLook(m: Mark): Pick<EditorDecoration, "labelClass" | "labelStyle">
   return {};
 }
 
-/** The pictures under the note's text: their height, and the narrowest and widest one, in points. */
-const PICTURE = { height: 88, minWidth: 56, maxWidth: 220 };
+/**
+ * An image under its line: at most as wide as the text and `maxHeight` tall, its shape kept, never larger than its
+ * pixels; one whose size its file does not say is as wide as the text, 4:3. One not on this Mac (or missing) is a box
+ * of its name, `missing` tall. The room around it, above and below, is the paper's inset.
+ */
+const PICTURE = { maxHeight: 320, missing: 40, shape: 3 / 4, gap: T.size.inset };
+
+/** How large an image shows under its line (`PICTURE`), in points; `null`: the box of its name. */
+function pictureSize(image: NoteImage | null): { width: number; height: number } | null {
+  if (!image) return null;
+  const known = image.width && image.height;
+  const width = known ? image.width! : TEXT_WIDTH;
+  const height = known ? image.height! : TEXT_WIDTH * PICTURE.shape;
+  const scale = Math.min(1, TEXT_WIDTH / width, PICTURE.maxHeight / height);
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
 
 /** Selected text: ink, with no fill of its own over the selection's. */
 const SELECTED = "text-paper-fg bg-transparent";
@@ -555,25 +578,58 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
     editor?.focus();
   }
 
-  /** The note's images under its text: each one's line, its link and its picture (`null`: not here, or none). */
-  const pictureCache = new Map<string, string | null>();
+  /**
+   * The note's images, each under its line: its id and line, its name, the image as the store reads it (`null`: not
+   * here, or none) and the room its block takes.
+   */
+  const pictureCache = new Map<string, NoteImage | null>();
+  type Shown = { id: string; line: number; alt: string; image: NoteImage | null; size: { width: number; height: number } | null; height: number };
+  // Each keystroke reads the images again: one that has not changed is the same object, so its block's content stays.
+  let lastPictures = new Map<string, Shown>();
   const pictures = computed(() => {
     revision();
     const n = notes();
-    return imageLinks(text().split("\n")).map((image) => {
-      let src = pictureCache.get(image.target);
+    const next = imageLinks(text().split("\n")).map((link): Shown => {
+      let image = pictureCache.get(link.target);
       // One not on this Mac yet (or missing) is looked for again as the folder changes.
-      if (src === undefined || src === null) {
+      if (image === undefined || image === null) {
         try {
-          src = n?.image(image.target) ?? null;
+          image = n?.image(link.target) ?? null;
         } catch {
-          src = null;
+          image = null;
         }
-        pictureCache.set(image.target, src);
+        pictureCache.set(link.target, image);
       }
-      return { line: image.line, target: image.target, alt: image.alt.trim() || fileName(image.target), src };
+      const alt = link.alt.trim() || fileName(link.target);
+      const last = lastPictures.get(link.id);
+      if (last && last.line === link.line && last.alt === alt && last.image === image) return last;
+      const size = pictureSize(image);
+      return { id: link.id, line: link.line, alt, image, size, height: (size?.height ?? PICTURE.missing) + PICTURE.gap * 2 };
     });
+    lastPictures = new Map(next.map((p) => [p.id, p]));
+    return next;
   });
+  /**
+   * The editor's blocks, one under each image's line (in order on a line of several): the same array while they stay
+   * the same, as each keystroke reads the images again.
+   */
+  let lastBlocks: EditorBlock[] = [];
+  const blocks = computed(() => {
+    const next = pictures().map((p): EditorBlock => ({ id: p.id, line: p.line, height: p.height }));
+    const same = next.length === lastBlocks.length && next.every((b, i) => b.id === lastBlocks[i].id && b.line === lastBlocks[i].line && b.height === lastBlocks[i].height);
+    if (!same) lastBlocks = next;
+    return lastBlocks;
+  });
+
+  /** What a block shows: its image (or the box of its name), pressed to go to its line. */
+  function renderBlock(block: EditorBlock) {
+    const picture = computed(() => pictures().find((p) => p.id === block.id) ?? null);
+    return (
+      <If when={picture()}>
+        {(p) => <Picture image={p().image} size={p().size} alt={p().alt} onPress={() => goToPicture(p().line)} />}
+      </If>
+    );
+  }
 
   /** A press on a picture: the caret goes to the end of its line, where its Markdown shows. */
   function goToPicture(line: number) {
@@ -1148,6 +1204,9 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
         fontSize={T.type.body}
         lineHeight={T.type.bodyLine}
         decorations={decorations()}
+        // Each image under its line, in a room of its own that is no text (`renderBlock`).
+        blocks={blocks()}
+        renderBlock={renderBlock}
         // No caret while the note is read-only (not downloaded yet, or locked): there is nothing to type into.
         classes={{ content: "text-paper-fg", caret: readOnly() ? "bg-transparent" : "bg-primary", selection: "bg-paper-fg/14", placeholder: "text-paper-muted" }}
         // The text area's padding is the paper's margins: the body starts where the title does and keeps the same room on the right.
@@ -1183,15 +1242,6 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
           else if (task.repeat && !task.done && position.column >= task.repeat.start && position.column <= task.repeat.end) pickDueAt(position.line);
         }}
       />
-      <If when={pictures().length > 0}>
-        <Scroll testID="paper-pictures" horizontal scrollbar={false} style={{ flexGrow: 0, flexShrink: 0 }}>
-          <View class="flex-row" style={{ gap: 8, paddingHorizontal: PAPER_X, paddingTop: 6, paddingBottom: PAPER_BOTTOM - 8 }}>
-            <Each of={pictures()} key={(p) => `${p.line}:${p.target}`}>
-              {(p) => <Picture src={p().src} alt={p().alt} onPress={() => goToPicture(p().line)} />}
-            </Each>
-          </View>
-        </Scroll>
-      </If>
       <If when={notice()}>
         {(n) => (
           <View class="absolute inset-x-0 items-center" style={{ bottom: 14, pointerEvents: "box-none" }}>
@@ -1302,42 +1352,35 @@ function selectTerm(editor: EditorRef, terms: readonly string[], text: string) {
 /** Whether a dropped or copied file (a `file:` URL or a path) is an image, by its extension. */
 const isImageFile = (file: string) => /\.(png|jpe?g|gif|webp|heic|tiff?|bmp)$/i.test(file.split(/[?#]/)[0]);
 
-/** One of the note's images under its text, as tall as the others and as wide as its shape; a box of its name while it is not on this Mac (or missing). */
-function Picture(props: { src: string | null; alt: string; onPress: () => void }) {
-  const width = signal<number>(PICTURE.height);
+/**
+ * One of the note's images in its block under its line, at its size (`pictureSize`), its block's gap above and below;
+ * while it is not on this Mac (or missing), a box of its name.
+ */
+function Picture(props: { image: NoteImage | null; size: { width: number; height: number } | null; alt: string; onPress: () => void }) {
   return (
-    <Button
-      testID={`paper-picture:${props.alt}`}
-      accessibilityLabel={t("paper.picture_label", { name: props.alt })}
-      class="active:opacity-70"
-      style={{ borderRadius: T.radius.action, borderCurve: "continuous", overflow: "hidden" }}
-      onPress={props.onPress}
-    >
-      <If
-        when={props.src}
-        else={
-          <View class="bg-paper-fg/7 items-center justify-center" style={{ width: PICTURE.height * 1.4, height: PICTURE.height, padding: 8, gap: 4 }}>
-            <Icon name="image" size={16} tint={token("paper-muted")} />
-            <Text class="text-paper-muted" style={{ fontSize: T.type.meta, numberOfLines: 2, textAlign: "center" }}>
-              {props.alt}
-            </Text>
-          </View>
-        }
+    <View class="items-start" style={{ paddingVertical: PICTURE.gap }}>
+      <Button
+        testID={`paper-picture:${props.alt}`}
+        accessibilityLabel={t("paper.picture_label", { name: props.alt })}
+        class="active:opacity-70"
+        style={{ borderRadius: T.radius.action, borderCurve: "continuous", overflow: "hidden" }}
+        onPress={props.onPress}
       >
-        {(src) => (
-          <Image
-            src={src()}
-            accessible={false}
-            style={{ width: width(), height: PICTURE.height, objectFit: "cover", pointerEvents: "none" }}
-            onLoad={({ size }) => {
-              if (size.width > 0 && size.height > 0) {
-                width.set(Math.min(PICTURE.maxWidth, Math.max(PICTURE.minWidth, (PICTURE.height * size.width) / size.height)));
-              }
-            }}
-          />
-        )}
-      </If>
-    </Button>
+        <If
+          when={props.image && props.size ? { src: props.image.src, size: props.size } : null}
+          else={
+            <View class="bg-paper-fg/7 flex-row items-center" style={{ height: PICTURE.missing, maxWidth: TEXT_WIDTH, paddingHorizontal: 12, gap: 6 }}>
+              <Icon name="image" size={14} tint={token("paper-muted")} />
+              <Text class="text-paper-muted" style={{ fontSize: T.type.meta, numberOfLines: 1, flexShrink: 1 }}>
+                {props.alt}
+              </Text>
+            </View>
+          }
+        >
+          {(shown) => <Image src={shown().src} accessible={false} style={{ width: shown().size.width, height: shown().size.height, objectFit: "contain", pointerEvents: "none" }} />}
+        </If>
+      </Button>
+    </View>
   );
 }
 

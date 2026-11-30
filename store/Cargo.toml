@@ -16,6 +16,8 @@ unicode-segmentation = "1.13"
 unicode-properties = { version = "0.1.5", default-features = false, features = ["emoji"] }
 # Search matches a Chinese title by its pinyin (`hanzi`): readings without tones, every reading of a character.
 pinyin = { version = "0.11", default-features = false, features = ["plain", "heteronym"] }
+# An image's size from its file's header (`image_size`), for the room a note gives it.
+imagesize = { version = "0.15", default-features = false, features = ["png", "jpeg", "gif", "webp", "heif", "tiff", "bmp"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 # The trash, and iCloud Drive: downloading a note, the versions kept in a conflict.

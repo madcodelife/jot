@@ -617,18 +617,23 @@ impl Notes {
         Ok(saved.link)
     }
 
-    /// The image a note's relative link points to (`attachments/…`), as a
-    /// `data:` URL an `Image` shows; `null` when it is not on this Mac yet
-    /// (iCloud Drive is asked for it), is missing, is no image, or the link
-    /// leaves the notes folder.
-    pub fn image(&self, link: String) -> Result<Option<String>, JsError> {
+    /// The image a note's relative link points to (`attachments/…`): a
+    /// `data:` URL an `Image` shows, and its size as it shows, from its
+    /// header; `null` when it is not on this Mac yet (iCloud Drive is asked
+    /// for it), is missing, is no image, or the link leaves the notes folder.
+    pub fn image(&self, link: String) -> Result<Option<NoteImage>, JsError> {
         let bytes = self
             .store
             .attachment(&link)
             .map_err(|e| store_error(e, format_args!("cannot read the image {link:?}")))?;
         Ok(bytes.map(|bytes| {
             let mime = image_mime(&link);
-            format!("data:{mime};base64,{}", BASE64.encode(bytes))
+            let size = jot_store::image_size(&bytes);
+            NoteImage {
+                src: format!("data:{mime};base64,{}", BASE64.encode(bytes)),
+                width: size.map(|(width, _)| width as f64),
+                height: size.map(|(_, height)| height as f64),
+            }
         }))
     }
 }
@@ -736,6 +741,17 @@ impl From<jot_store::NoteMeta> for NoteMeta {
             pinned: meta.pinned,
         }
     }
+}
+
+/// An image of a note's, as `Notes.image` reads it.
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct NoteImage {
+    /// The image as a `data:` URL, for an `Image`.
+    pub src: String,
+    /// Its width and height as it shows (a turned photo's sides swapped), in
+    /// pixels; both `null` when its header says no size.
+    pub width: Option<f64>,
+    pub height: Option<f64>,
 }
 
 /// Another version of a note, kept by iCloud Drive when the note changed on
