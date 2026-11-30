@@ -1,12 +1,14 @@
-// The island: a black shape hanging from the top of the screen (from the
-// notch where there is one, the menu bar's middle where there is none). It
-// grows to say that an AI app is writing a new note to Jot, then that it is
-// saved (inside a glow of flowing colors, the app's avatar falling out of the
-// notch), or, more lightly, what else an AI app did to a note (appended to
-// it, a to-do added, ticked or moved, rewritten, moved to the Trash), which a
-// click opens; and to show a reminder that can be ticked where it is (its bell
-// falling out of the notch and ringing, a halo pulsing around it while it
-// waits). A quick note said
+// The island: a black shape hanging from the notch of the display that has
+// one (whichever display is primary), or, where no display has one, a pill
+// floating under the menu bar's middle of the primary display (`placement`,
+// `Shape`). It grows to say that an AI app is writing a new note to Jot, then
+// that it is saved (inside a glow of flowing colors, the app's avatar falling
+// out of the notch), or, more lightly, what else an AI app did to a note
+// (appended to it, a to-do added, ticked or moved, rewritten, moved to the
+// Trash), which a click opens; and to show a reminder that can be ticked where
+// it is (its bell falling out of the notch and ringing, a halo pulsing around
+// it while it waits); floating, the avatar and the bell drop in a little
+// instead, as there is no notch to fall out of. A quick note said
 // anywhere (the double press of ⌥ held) opens it as dictation: a breathing
 // dot and the words as they come, then where they were filed; text
 // captured from another app (the capture shortcut) opens it the same way,
@@ -330,35 +332,68 @@ function tick(todo: Todo) {
 /**
  * Room around the open island in its window, in points: an AI app's note glows past the island's sides and bottom
  * (`GLOW`), and its green flash grows past that while it fades (`FLASH_GROW`); a reminder's halo grows past them too
- * (`HALO_GROW`, well within). Clicks pass through it then; only while an AI app's write or a reminder shows does the
- * window, room and all, take them.
+ * (`HALO_GROW`, well within). A floating island has the room above it too, up to the screen's top (`placement`).
+ * Clicks pass through it then; only while an AI app's write or a reminder shows does the window, room and all, take
+ * them.
  */
 const ROOM = { side: 80, below: 70 };
 
-/** The window's size: the island open, with room around. */
-const WINDOW = { width: T.size.islandWidth + 2 * ROOM.side, height: T.size.islandHeight + ROOM.below };
+/** The window's width: the island open, with room on each side. Its height follows the island's shape (`placement`). */
+const WINDOW_WIDTH = T.size.islandWidth + 2 * ROOM.side;
 
-/** The notch of the primary display (the built-in one's), when it has one. */
+/** A floating island keeps this far under the menu bar. */
+const FLOAT_GAP = 8;
+
+/** A display's notch (a MacBook's built-in display's camera housing), when it has one. */
 function notchOf(display: Display): Bounds | null {
-  const cutouts = (display as Display & { cutouts?: Bounds[] }).cutouts ?? [];
-  return cutouts[0] ?? null;
+  return display.cutouts[0] ?? null;
 }
 
+/**
+ * Where the island goes on `list`'s displays: on the one with a notch, whichever is primary (a MacBook's lid open
+ * beside an external primary display), hanging from it; where none has one (the lid closed), on the primary display,
+ * floating `FLOAT_GAP` under its menu bar's middle. The window's top is the screen's either way; a floating island sits
+ * `top` into it, with the room above it for the glow and the halo.
+ */
 function placement(list: readonly Display[]) {
-  const display = list.find((d) => d.primary) ?? list[0];
+  const display = list.find((d) => notchOf(d)) ?? list.find((d) => d.primary) ?? list[0];
   if (!display) return null;
   const notch = notchOf(display);
+  const shape = notch ? HANGING : FLOATING;
+  const top = notch ? 0 : display.visibleBounds.origin.y - display.bounds.origin.y + FLOAT_GAP;
   const center = notch ? notch.origin.x + notch.size.width / 2 : display.bounds.origin.x + display.bounds.size.width / 2;
   return {
-    origin: { x: Math.round(center - WINDOW.width / 2), y: display.bounds.origin.y },
+    origin: { x: Math.round(center - WINDOW_WIDTH / 2), y: display.bounds.origin.y },
+    size: { width: WINDOW_WIDTH, height: top + shape.height + ROOM.below },
     notch: notch ? { width: notch.size.width, height: notch.size.height } : null,
+    shape,
+    top,
   };
 }
 
-/** The island's window (macOS: it lives at the notch, or under the menu bar's middle). */
+/** Where the island is, following the displays (a lid closed, a monitor plugged in). */
+const where = () => placement(displays());
+/** The island's shape open where it is (`FLOATING` with no display at all). */
+const shape = () => where()?.shape ?? FLOATING;
+/** How far the island's top is into its window: 0 hanging from a notch. */
+const islandTop = () => where()?.top ?? 0;
+
+/**
+ * The radii of the island's corners (and of what outlines it): the bottom ones hanging from a notch, all four floating.
+ */
+function corners(radius: number, hangs: boolean) {
+  const top = hangs ? 0 : radius;
+  return {
+    borderTopLeftRadius: top,
+    borderTopRightRadius: top,
+    borderBottomLeftRadius: radius,
+    borderBottomRightRadius: radius,
+  };
+}
+
+/** The island's window (macOS: it hangs from a notch, or floats under the menu bar's middle). */
 export function IslandWindow() {
   let win: WindowRef | undefined;
-  const where = () => placement(displays());
   const contentOpacity = createAnimatedValue(0);
   const contentScale = createAnimatedValue(0.9);
   /** An AI app's note lifts its content out before the island closes. */
@@ -375,10 +410,10 @@ export function IslandWindow() {
     const takesClicks = isOpen() && (kind === "remind" || kind === "write" || denied);
     win?.set({ pointerEvents: takesClicks ? "auto" : "none" });
   });
-  // Displays change (a lid closed, a monitor plugged in): follow the primary one.
+  // Displays change (a lid closed, a monitor plugged in): follow the notch, or the primary display without one.
   effect(() => {
     const at = where();
-    if (at) win?.setBounds({ origin: at.origin });
+    if (at) win?.setBounds({ origin: at.origin, size: at.size });
   });
   // The content fades and grows in once the shape has started to open, and out at once. An AI app's note and a
   // reminder do not grow in: the avatar or the bell falls into place instead (`useDrop`), so only the content's fade
@@ -415,14 +450,15 @@ export function IslandWindow() {
 
   const idle = () => {
     const notch = where()?.notch;
-    // Without a notch there is nothing to hang from: the island is out of sight until it opens.
+    // Without a notch there is nothing to hang from: the island is out of sight until it opens, then grows down from
+    // under the menu bar into its floating pill.
     return notch ? { width: notch.width, height: notch.height } : { width: 105, height: 0 };
   };
   const size = () =>
     isOpen()
-      ? { width: T.size.islandWidth, height: T.size.islandHeight }
+      ? { width: T.size.islandWidth, height: shape().height }
       : idle();
-  const radius = () => (isOpen() ? T.size.islandRadius : T.size.islandIdleRadius);
+  const radius = () => (isOpen() ? shape().radius : T.size.islandIdleRadius);
 
   return (
     <Window
@@ -432,7 +468,7 @@ export function IslandWindow() {
       ref={(r) => {
         win = r;
       }}
-      defaultSize={{ width: WINDOW.width, height: WINDOW.height }}
+      defaultSize={untracked(where)?.size ?? { width: WINDOW_WIDTH, height: T.size.islandHeight + ROOM.below }}
       defaultPosition={untracked(where)?.origin ?? "center"}
       transparent
       shadow={false}
@@ -449,10 +485,10 @@ export function IslandWindow() {
           testID="island"
           class="bg-island"
           style={{
+            marginTop: islandTop(),
             width: size().width,
             height: size().height,
-            borderBottomLeftRadius: radius(),
-            borderBottomRightRadius: radius(),
+            ...corners(radius(), shape().hangs),
             borderCurve: "continuous",
             overflow: "hidden",
           }}
@@ -465,8 +501,8 @@ export function IslandWindow() {
             style={{
               left: 25,
               right: 25,
-              bottom: 15,
-              height: 46,
+              bottom: EDGE,
+              height: MARK,
               gap: 15,
               opacity: contentOpacity,
               transform: [{ translateY: contentLift }, { scale: contentScale }],
@@ -506,7 +542,7 @@ const CONTENT_IN = 110;
 const waiting = () => isOpen() && current()?.kind === "remind" && !done() && !refused();
 
 /** From the island starting to open until the bell (or the avatar) has landed. */
-const landed = () => CONTENT_IN + FALL.ms;
+const landed = () => CONTENT_IN + shape().fall.ms;
 
 /** The label flips to "Done" (or "locked"): out up, in from below. */
 const LABEL_FLIP: Flip = { lift: 5, out: T.timing.flip.labelOut, rise: 5, in: T.timing.flip.labelIn };
@@ -767,13 +803,14 @@ function Breath() {
   );
 }
 
-/** The halo grows this much across and down as it fades, about the island's top middle. */
+/** The halo grows this much across and down as it fades, about the island's top middle (its middle, floating). */
 const HALO_GROW = { x: 1.12, y: 1.4 };
 const HALO_PEAK = 0.8;
 
 /**
  * The reminder's halo: an outline of the island in the accent, behind it, pulsing out (it grows past the island's
- * sides and bottom as it fades), twice as the island opens, then once per `remind.ring` while it waits.
+ * sides and bottom as it fades, and its top too, floating), twice as the island opens, then once per `remind.ring`
+ * while it waits.
  */
 function Halo() {
   const first = createAnimatedValue(1);
@@ -822,18 +859,17 @@ function HaloRing(props: { at: AnimatedValue }) {
       importantForAccessibility="no-hide-descendants"
       class="absolute border-primary"
       style={{
-        top: 0,
-        left: (WINDOW.width - T.size.islandWidth) / 2,
+        top: islandTop(),
+        left: (WINDOW_WIDTH - T.size.islandWidth) / 2,
         width: T.size.islandWidth,
-        height: T.size.islandHeight,
+        height: shape().height,
         borderWidth: 2,
-        borderTopWidth: 0,
-        borderBottomLeftRadius: T.size.islandRadius,
-        borderBottomRightRadius: T.size.islandRadius,
+        borderTopWidth: shape().hangs ? 0 : 2,
+        ...corners(shape().radius, shape().hangs),
         borderCurve: "continuous",
         pointerEvents: "none",
         opacity: props.at.interpolate({ inputRange: [0, 1], outputRange: [HALO_PEAK, 0] }),
-        transformOrigin: "50% 0%",
+        transformOrigin: shape().hangs ? "50% 0%" : "50% 50%",
         transform: [
           { scaleX: props.at.interpolate({ inputRange: [0, 1], outputRange: [1, HALO_GROW.x] }) },
           { scaleY: props.at.interpolate({ inputRange: [0, 1], outputRange: [1, HALO_GROW.y] }) },
@@ -843,8 +879,10 @@ function HaloRing(props: { at: AnimatedValue }) {
   );
 }
 
-/** The island's mark: the circle at its start, in points across. */
+/** The island's mark: the circle at its start, in points across; the content is as tall. */
 const MARK = 46;
+/** The content's room below it in the island (and above it too, floating). */
+const EDGE = 15;
 
 /** The width the island's text has, for telling whether the words overflow (its line fades in from the left then). */
 const TEXT_ROOM = T.size.islandWidth - 50 - 46 - 35 - 30;
@@ -863,23 +901,21 @@ const ARRIVE: Easing = [0.2, 0.8, 0.2, 1];
 /** CSS's `cubic-bezier(.22, 1, .36, 1)`: a reminder's waves and halo going out, fast then slow. */
 const FLY: Easing = [0.22, 1, 0.36, 1];
 
-// The glow: a box past the island's sides and bottom (and its top, off the screen), blurred. NSH blurs no view on
-// macOS (its `filter: blur()` is for images), so the blur is drawn: the light of a blurred box's edge falls off as a
-// Gaussian's integral, and a blurred box is the product of its blurs across and down, so the glow is two nested masks
-// whose stops follow that curve. Inside them a conic gradient of the aurora's colors turns, centered on the box, so
-// the colors flow around the island while the glow itself stays put.
+// The glow: a box past the island's sides and bottom (and its top: off the screen hanging from a notch), blurred. NSH
+// blurs no view on macOS (its `filter: blur()` is for images), so the blur is drawn: the light of a blurred box's edge
+// falls off as a Gaussian's integral, and a blurred box is the product of its blurs across and down, so the glow is two
+// nested masks whose stops follow that curve. Inside them a conic gradient of the aurora's colors turns, centered on
+// the box, so the colors flow around the island while the glow itself stays put.
 
-/** How far the glow's box reaches past the island, and its blur's deviation (a CSS `blur(16px)`), in points. */
+/**
+ * How far the glow's box reaches past the island (above it: hanging from a notch, off the screen; floating, as far as
+ * at its sides), and its blur's deviation (a CSS `blur(16px)`), in points.
+ */
 const GLOW = { side: 12, below: 14, above: 6, soft: 16 };
 /** How far the glow's light reaches past its box: three deviations, where it is all but gone. */
 const GLOW_REACH = 3 * GLOW.soft;
-/** The glow's view: its box with the reach around it, so its center is the box's (it grows from there). */
-const GLOW_VIEW = {
-  width: T.size.islandWidth + 2 * (GLOW.side + GLOW_REACH),
-  height: T.size.islandHeight + GLOW.above + GLOW.below + 2 * GLOW_REACH,
-};
-/** The turning gradient covers the glow's view at any angle. */
-const GLOW_TURNS = Math.ceil(Math.hypot(GLOW_VIEW.width, GLOW_VIEW.height));
+/** The glow's view is as wide as the box with the reach on each side; its height follows the island's (`Shape`). */
+const GLOW_WIDTH = T.size.islandWidth + 2 * (GLOW.side + GLOW_REACH);
 /** The glow fades in to this (it never covers the desktop fully) and grows from this share of its size. */
 const GLOW_PEAK = 0.9;
 const GLOW_FROM = 0.9;
@@ -892,7 +928,10 @@ const RIM_OUT_MS = 300;
 /** The green flash: brightest a quarter of the way through, then it grows as it fades. */
 const FLASH_MS = 900;
 const FLASH_GROW = 1.18;
-/** The aurora's thin edge on the island, in points, and the gradient turning under it (covering the island at any angle). */
+/**
+ * The aurora's thin edge on the island, in points, and the gradient turning under it (covering the island at any
+ * angle, the taller, hanging one too).
+ */
 const RIM = 1.5;
 const RIM_TURNS = Math.ceil(Math.hypot(T.size.islandWidth, T.size.islandHeight));
 
@@ -918,8 +957,55 @@ function blurredEnds(direction: "to right" | "to bottom", length: number): strin
   }
   return `linear-gradient(${direction}, ${[...near, ...far].join(", ")})`;
 }
-const GLOW_ACROSS = blurredEnds("to right", GLOW_VIEW.width);
-const GLOW_DOWN = blurredEnds("to bottom", GLOW_VIEW.height);
+const GLOW_ACROSS = blurredEnds("to right", GLOW_WIDTH);
+
+/**
+ * The island's shape open. Hanging from a notch: its top the screen's edge, its bottom corners round, as tall as
+ * `T.size.islandHeight` (the notch's black above the content). Floating where its display has no notch: a pill round at
+ * all four corners, the content with `EDGE` above and below it. The window's height, the glow, the edge, the halo and
+ * the mark's fall follow it.
+ */
+interface Shape {
+  /** It hangs from a notch (else it floats under the menu bar). */
+  hangs: boolean;
+  /** Its height open; its width is `T.size.islandWidth` either way. */
+  height: number;
+  /** Its corners' radius open: concentric with the mark (`EDGE` in from the bottom), and floating at most half its
+   * height, so a pill's ends are round. */
+  radius: number;
+  /** How far the glow's box reaches above it. */
+  glowAbove: number;
+  /** The glow's view (its box with the reach around it, so its center is the box's: it grows from there), the turning
+   * gradient that covers it at any angle, and its mask down. */
+  glowHeight: number;
+  glowTurns: number;
+  glowDown: string;
+  /** The mark's fall as the island opens: out of the notch hanging, from 66 points up (above the island's top);
+   * floating, a short drop as the content fades in, so it never falls from thin air under the menu bar. */
+  fall: Frames;
+}
+
+function shapeOf(hangs: boolean): Shape {
+  const height = hangs ? T.size.islandHeight : MARK + 2 * EDGE;
+  const glowAbove = hangs ? GLOW.above : GLOW.side;
+  const glowHeight = height + glowAbove + GLOW.below + 2 * GLOW_REACH;
+  return {
+    hangs,
+    height,
+    radius: hangs ? T.size.islandRadius : Math.min(T.size.islandRadius, height / 2),
+    glowAbove,
+    glowHeight,
+    glowTurns: Math.ceil(Math.hypot(GLOW_WIDTH, glowHeight)),
+    glowDown: blurredEnds("to bottom", glowHeight),
+    fall: fallFrames(hangs ? 66 : FLOAT_DROP, 2700, 0.45),
+  };
+}
+
+/** A floating island's mark drops this far, starting about at the island's top as the content fades in. */
+const FLOAT_DROP = 16;
+
+const HANGING = shapeOf(true);
+const FLOATING = shapeOf(false);
 
 /** The aurora's colors around a circle, back to the first. */
 function auroraGradient() {
@@ -1000,16 +1086,16 @@ function GlowBox(props: { opacity: AnimatedNode; scale: AnimatedNode | null; chi
     <View
       class="absolute"
       style={{
-        left: (WINDOW.width - GLOW_VIEW.width) / 2,
-        top: -(GLOW.above + GLOW_REACH),
-        width: GLOW_VIEW.width,
-        height: GLOW_VIEW.height,
+        left: (WINDOW_WIDTH - GLOW_WIDTH) / 2,
+        top: islandTop() - (shape().glowAbove + GLOW_REACH),
+        width: GLOW_WIDTH,
+        height: shape().glowHeight,
         opacity: props.opacity,
         transform: props.scale ? [{ scale: props.scale }] : undefined,
         maskImage: GLOW_ACROSS,
       }}
     >
-      <View class="flex-1 items-center justify-center" style={{ maskImage: GLOW_DOWN }}>
+      <View class="flex-1 items-center justify-center" style={{ maskImage: shape().glowDown }}>
         {props.children}
       </View>
     </View>
@@ -1025,8 +1111,8 @@ function Aurora(props: { aurora: AuroraValues }) {
       <GlowBox opacity={a.glow} scale={reduceMotion() ? null : a.grow}>
         <View
           style={{
-            width: GLOW_TURNS,
-            height: GLOW_TURNS,
+            width: shape().glowTurns,
+            height: shape().glowTurns,
             flexShrink: 0,
             backgroundImage: auroraGradient(),
             transform: reduceMotion() ? undefined : [{ rotate: a.turn }],
@@ -1042,7 +1128,8 @@ function Aurora(props: { aurora: AuroraValues }) {
 
 /**
  * The aurora's thin edge on the island: the colors turning (with the glow's) under a cover of the island's black
- * `RIM` in from its sides and bottom. Only the colors fade, so the cover never shows them through.
+ * `RIM` in from its sides and bottom (and its top, floating). Only the colors fade, so the cover never shows them
+ * through.
  */
 function Rim(props: { aurora: AuroraValues; radius: number }) {
   return (
@@ -1062,10 +1149,9 @@ function Rim(props: { aurora: AuroraValues; radius: number }) {
         style={{
           left: RIM,
           right: RIM,
-          top: 0,
+          top: shape().hangs ? 0 : RIM,
           bottom: RIM,
-          borderBottomLeftRadius: props.radius,
-          borderBottomRightRadius: props.radius,
+          ...corners(props.radius, shape().hangs),
           borderCurve: "continuous",
         }}
       />
@@ -1223,17 +1309,15 @@ function hopFrames(ms: number): Frames {
   return framesOf(points);
 }
 
-/** The avatar (and a reminder's bell) falls 66 points (out of the notch, above the island's top) as the content starts
- * to show. */
-const FALL = fallFrames(66, 2700, 0.45);
-/** It hops a little after the note is in (the reminder ticked), as the label starts to change. */
+/** The avatar (and a reminder's bell) falls as the content starts to show (`Shape`'s `fall`); it hops a little after
+ * the note is in (the reminder ticked), as the label starts to change. */
 const HOP = hopFrames(560);
 const HOP_AFTER = 60;
 
 /**
- * The island's mark falling out of the notch and bouncing to rest as it opens, then hopping once it is done (the note
- * in, the reminder ticked): the frames are computed once and played natively. With reduced motion it fades in where it
- * rests and stays. Spread `style()` into the mark's style.
+ * The island's mark falling out of the notch (floating: dropping a little as it fades in) and bouncing to rest as it
+ * opens, then hopping once it is done (the note in, the reminder ticked): the frames are computed once and played
+ * natively. With reduced motion it fades in where it rests and stays. Spread `style()` into the mark's style.
  */
 function useDrop() {
   const y = createAnimatedValue(0);
@@ -1254,9 +1338,9 @@ function useDrop() {
       return;
     }
     seen.set(1);
-    const frames = saved ? HOP : FALL;
-    // Before it falls it waits above the island's top, out of sight.
-    if (!saved) y.set(FALL.y[0].value as number);
+    const frames = saved ? HOP : untracked(shape).fall;
+    // Before it falls it waits above where it rests: out of sight above the island's top, hanging from a notch.
+    if (!saved) y.set(frames.y[0].value as number);
     const timing = { duration: frames.ms, delay: saved ? HOP_AFTER : CONTENT_IN, easing: "linear" as const };
     const motion = Animated.parallel([
       Animated.keyframes(y, { keyframes: frames.y, ...timing }),
