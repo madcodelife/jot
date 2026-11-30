@@ -189,7 +189,9 @@ Dictation listens with `nsh-extra`'s `Speech` (`import { Speech } from "nsh-extr
 Dictation's language (`app/speechlang.ts`, pure): switched to while listening (the language tag, ⌘L: 中 → EN → 日 →
 繁, kept for the run) › chosen in the settings › on "auto", the input source's when it is Chinese or Japanese › the
 first of the user's languages that is Chinese, Japanese or English with a region › Jot's language in its usual region.
-The notch comes from NSH: `displays()` → `cutouts` (`nsh/desktop`).
+The notch comes from NSH: `displays()` → `cutouts` (`nsh/desktop`). The island is on the primary display and hangs
+from its notch; where it has none (an external display), from its top, only as tall as its content
+([below](#where-the-island-is-placement-and-shape)). Settings let it be turned on and off on any display.
 
 ## The island and AI apps' writes (app/ui/Island.tsx)
 
@@ -247,6 +249,20 @@ sheen is a full-white copy of the title in a masked band that moves across while
 island's window leaves room around it for the glow; it takes no clicks unless an AI app's write or a reminder shows.
 With reduced motion nothing falls, grows, turns, moves or loops: the glow, the title and the check only fade (and
 every wait of the island is 600 ms at most).
+
+### Where the island is (`placement` and `Shape`)
+
+`placement` takes the primary display; the window's top is the screen's, centered on the notch or, with none, on the
+display. The island's open height (`Shape`) follows the notch, and its window's height, the glow and the reminder's
+halo follow that:
+
+- **From a notch**: closed, the island is the notch's size; open, it is `T.size.islandWidth` by `T.size.islandHeight`
+  (93), the notch's black above the content.
+- **With no notch** (an external display): closed, it is out of sight; open, it hangs from the menu bar's middle as tall
+  as its content with 15 above and below it (76), as there is no notch to hide above it.
+
+Either way its bottom corners are round (`T.size.islandRadius`), the glow's box reaches off the screen above it, the
+halo grows down from its top, and the avatar and the bell fall 66 points from above its top.
 
 ## The island's reminder (app/ui/Island.tsx)
 

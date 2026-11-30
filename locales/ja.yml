@@ -267,8 +267,7 @@ settings:
     notifications: 通知
     notifications_hint: 期限が来たらシステムの通知を表示します
     island: ノッチアイランド
-    island_hint: リマインダーや AI アプリのメモをノッチから表示します
-    island_no_notch: このディスプレイにはノッチがありません
+    island_hint: リマインダーや AI アプリのメモを画面の上部に表示します
     default_time: デフォルトの時刻
     time: 時刻
     default_time_hint: 「明日 家賃を払う」のように、日付だけで時刻がないときに使います。

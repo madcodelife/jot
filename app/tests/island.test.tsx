@@ -257,3 +257,22 @@ test("with reduced motion the logo is whole at once", async () => {
   expect(await logoStates(app, 800)).toEqual(["logo"]);
   app.dispose();
 });
+
+test("on a display with no notch the island hangs from the top as tall as its content, without a notch's black above", async () => {
+  // The headless display has no notch (no `cutouts`).
+  const { dir, log } = setup("notchless");
+  const app = await openJot(dir, log);
+  await app.waitFor("id:search");
+
+  wrote(log, dir, "append", "部署命令");
+  await app.waitFor("id:island-write");
+  // As tall as its content (46) with 15 above and below it, from the display's top, and the window as tall as that
+  // with the room below for the glow.
+  await app.waitUntil(() => app.layout("id:island")?.height === 76);
+  expect(app.layout("id:island")).toMatchObject({ y: 0, width: 441, height: 76 });
+  const window = app.window("island").state()?.bounds;
+  expect(window?.origin.y).toBe(0);
+  expect(window?.size).toEqual({ width: 601, height: 146 });
+  await app.waitFor("id:island-write", { state: "gone", timeout: 8000 });
+  app.dispose();
+});
