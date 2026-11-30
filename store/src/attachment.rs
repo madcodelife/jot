@@ -169,6 +169,89 @@ impl Store {
     }
 }
 
+/// An image's size as it shows, in pixels (width, height), read from its file's header (`bytes`, the whole file or its
+/// start): PNG, JPEG, GIF, WebP, HEIC, TIFF and BMP. A photo turned by its EXIF orientation (JPEG, TIFF) or by HEIC's
+/// rotation has its sides swapped, as it is drawn. `None` when the header says no size (not an image of those, cut
+/// short, a side of 0).
+pub fn image_size(bytes: &[u8]) -> Option<(u32, u32)> {
+    let size = imagesize::blob_size(bytes).ok()?;
+    let (width, height) = (
+        u32::try_from(size.width).ok()?,
+        u32::try_from(size.height).ok()?,
+    );
+    if width == 0 || height == 0 {
+        return None;
+    }
+    // EXIF orientations 5 to 8 turn the picture a quarter: its sides swap.
+    let turned = match imagesize::image_type(bytes).ok()? {
+        imagesize::ImageType::Jpeg => jpeg_exif(bytes).and_then(exif_orientation),
+        imagesize::ImageType::Tiff => exif_orientation(bytes),
+        _ => None,
+    }
+    .is_some_and(|orientation| (5..=8).contains(&orientation));
+    Some(if turned {
+        (height, width)
+    } else {
+        (width, height)
+    })
+}
+
+/// The TIFF structure of a JPEG's EXIF segment (APP1, `Exif\0\0`), if it has one before its image data.
+fn jpeg_exif(bytes: &[u8]) -> Option<&[u8]> {
+    let mut at = 2;
+    while at + 4 <= bytes.len() {
+        if bytes[at] != 0xFF {
+            return None;
+        }
+        let marker = bytes[at + 1];
+        // Start of scan: the image data, past the metadata.
+        if marker == 0xDA {
+            return None;
+        }
+        let length = u16::from_be_bytes([bytes[at + 2], bytes[at + 3]]) as usize;
+        let segment = bytes.get(at + 4..at + 2 + length)?;
+        if marker == 0xE1
+            && let Some(tiff) = segment.strip_prefix(b"Exif\0\0")
+        {
+            return Some(tiff);
+        }
+        at += 2 + length;
+    }
+    None
+}
+
+/// The orientation (1 to 8) a TIFF structure's first directory gives (tag 0x0112), if any.
+fn exif_orientation(tiff: &[u8]) -> Option<u16> {
+    let little = match tiff.get(..4)? {
+        b"II*\0" => true,
+        b"MM\0*" => false,
+        _ => return None,
+    };
+    let u16_at = |at: usize| -> Option<u16> {
+        let b: [u8; 2] = tiff.get(at..at + 2)?.try_into().ok()?;
+        Some(if little {
+            u16::from_le_bytes(b)
+        } else {
+            u16::from_be_bytes(b)
+        })
+    };
+    let u32_at = |at: usize| -> Option<u32> {
+        let b: [u8; 4] = tiff.get(at..at + 4)?.try_into().ok()?;
+        Some(if little {
+            u32::from_le_bytes(b)
+        } else {
+            u32::from_be_bytes(b)
+        })
+    };
+    let directory = u32_at(4)? as usize;
+    let entries = u16_at(directory)? as usize;
+    (0..entries)
+        .map(|i| directory + 2 + i * 12)
+        .find(|&entry| u16_at(entry) == Some(0x0112))
+        .and_then(|entry| u16_at(entry + 8))
+        .filter(|orientation| (1..=8).contains(orientation))
+}
+
 /// `name` as a link's path: `%`, spaces, brackets, `<`, `>`, `#`, `?` and control characters percent-encoded, the rest
 /// (letters of any script included) as it is.
 pub fn encode_link(name: &str) -> String {

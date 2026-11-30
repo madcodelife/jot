@@ -38,6 +38,9 @@ note links to with plain Markdown, so other editors (Typora, Obsidian, GitHub) s
   folder (no `..`, no absolute path, no URL); `attachments/` or any other folder of it, so notes made in another
   editor show theirs. Never waits for iCloud Drive: an image not on this Mac is `None` and asked for. Larger than
   32 MB, `None`.
+- **Its size** (`image_size(bytes)`), for the room the app gives it under its line: the width and height its file's
+  header says (`imagesize`: PNG, JPEG, GIF, WebP, HEIC, TIFF, BMP), the sides swapped for a photo turned a quarter by
+  its EXIF orientation (5 to 8, JPEG and TIFF) or HEIC's rotation, as it is drawn; `None` when the header says none.
 - **Not a note.** The listing, search and the watcher look at the folder's own files only (the watcher is
   non-recursive, and a folder is no `.md` file), so `attachments/` and anything in it never shows as a note or wakes
   the app; an older iCloud Drive's placeholder is a note's only when it is `.<title>.md.icloud`.

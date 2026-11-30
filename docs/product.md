@@ -32,7 +32,7 @@ you share the notebook with your AI apps (Claude, Cursor, Codex, …), so they c
    link is muted until then). Typing `[[` lists the notes' titles to pick from. Renaming a note updates the links to
    it in every note, but in locked ones, which Jot says. There are no backlinks.
 6. A screenshot or an image pasted (⌘V) or dropped into a note is saved beside the notes and linked from it; the
-   note's images show as pictures under its text, and a press on one goes to its line.
+   note shows each image under the line that links it, and a press on one goes to that line.
 7. Notes an AI app wrote carry its name in the list (Claude, Cursor, …); while the app is open, new notes appear
    immediately.
 8. A note the user comes back to often can be pinned (⌘K → "Pin", or ⇧⌘P): with nothing typed, pinned notes come

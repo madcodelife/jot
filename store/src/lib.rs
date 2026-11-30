@@ -41,7 +41,9 @@ mod trash;
 pub mod when;
 
 pub use activity::{Action, Activity, ActivityTail, ROTATE_AT, watch_activity};
-pub use attachment::{ATTACHMENTS, Attachment, decode_link, encode_link, is_image_name};
+pub use attachment::{
+    ATTACHMENTS, Attachment, decode_link, encode_link, image_size, is_image_name,
+};
 pub use conflict::{Conflict, Resolution, Resolved};
 pub use history::{KEPT, KEPT_FOR, QUIET, Version};
 pub use icon::Icon;

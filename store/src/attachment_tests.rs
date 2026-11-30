@@ -264,3 +264,106 @@ fn moving_the_notes_takes_their_images_along() {
     // Left here: the one whose name was taken.
     assert_eq!(attachments(&store), std::slice::from_ref(&other.name));
 }
+
+/// The start of a PNG `width` by `height` pixels: its signature and header chunk.
+fn png(width: u32, height: u32) -> Vec<u8> {
+    let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\x0dIHDR".to_vec();
+    bytes.extend(width.to_be_bytes());
+    bytes.extend(height.to_be_bytes());
+    bytes.extend([8, 6, 0, 0, 0, 0, 0, 0, 0]);
+    bytes
+}
+
+/// The start of a JPEG `width` by `height` pixels, with an EXIF orientation (`None`: no EXIF) in either byte order.
+fn jpeg(width: u16, height: u16, orientation: Option<u16>, little: bool) -> Vec<u8> {
+    let mut bytes = vec![0xFF, 0xD8];
+    if let Some(orientation) = orientation {
+        let u16b = |v: u16| {
+            if little {
+                v.to_le_bytes()
+            } else {
+                v.to_be_bytes()
+            }
+        };
+        let u32b = |v: u32| {
+            if little {
+                v.to_le_bytes()
+            } else {
+                v.to_be_bytes()
+            }
+        };
+        let mut tiff: Vec<u8> = if little {
+            b"II*\0".to_vec()
+        } else {
+            b"MM\0*".to_vec()
+        };
+        tiff.extend(u32b(8));
+        // One directory entry: a SHORT, count 1, the orientation.
+        tiff.extend(u16b(1));
+        tiff.extend(u16b(0x0112));
+        tiff.extend(u16b(3));
+        tiff.extend(u32b(1));
+        tiff.extend(u16b(orientation));
+        tiff.extend([0, 0]);
+        tiff.extend(u32b(0));
+        let mut segment = b"Exif\0\0".to_vec();
+        segment.extend(tiff);
+        bytes.extend([0xFF, 0xE1]);
+        bytes.extend(((segment.len() + 2) as u16).to_be_bytes());
+        bytes.extend(segment);
+    }
+    // A baseline frame: precision, height, width, one component.
+    bytes.extend([0xFF, 0xC0, 0, 11, 8]);
+    bytes.extend(height.to_be_bytes());
+    bytes.extend(width.to_be_bytes());
+    bytes.extend([1, 1, 0x11, 0]);
+    bytes.extend([0xFF, 0xDA, 0, 8, 1, 1, 0, 0, 0x3F, 0]);
+    bytes
+}
+
+#[test]
+fn an_images_size_comes_from_its_header() {
+    assert_eq!(image_size(&png(640, 480)), Some((640, 480)));
+    assert_eq!(image_size(&png(1, 3000)), Some((1, 3000)));
+    assert_eq!(
+        image_size(&jpeg(4032, 3024, None, false)),
+        Some((4032, 3024))
+    );
+    // GIF: the logical screen's size, little-endian.
+    assert_eq!(
+        image_size(b"GIF89a\x20\x03\x58\x02\0\0\0"),
+        Some((800, 600))
+    );
+    // A BMP's header: its width and height after the file header.
+    let mut bmp = b"BM".to_vec();
+    bmp.extend([0; 12]);
+    bmp.extend(40u32.to_le_bytes());
+    bmp.extend(120i32.to_le_bytes());
+    bmp.extend(90i32.to_le_bytes());
+    bmp.extend([1, 0, 24, 0]);
+    assert_eq!(image_size(&bmp), Some((120, 90)));
+    for nothing in [&b""[..], b"\x89PNG", b"not an image at all", &png(0, 10)] {
+        assert_eq!(image_size(nothing), None, "{nothing:?}");
+    }
+}
+
+#[test]
+fn a_turned_photo_has_its_sides_swapped() {
+    for little in [false, true] {
+        // 6 and 8: a quarter turn, as a phone held upright takes it; 5 and 7 mirrored too.
+        for orientation in 5..=8 {
+            assert_eq!(
+                image_size(&jpeg(4032, 3024, Some(orientation), little)),
+                Some((3024, 4032)),
+                "{orientation} {little}"
+            );
+        }
+        for orientation in 1..=4 {
+            assert_eq!(
+                image_size(&jpeg(4032, 3024, Some(orientation), little)),
+                Some((4032, 3024)),
+                "{orientation} {little}"
+            );
+        }
+    }
+}

@@ -59,7 +59,7 @@ notarized by Apple, so run `xattr -dr com.apple.quarantine /Applications/Jot.app
   titles, and renaming a note updates the links to it.
 - **To-dos**: type `todo` (or `/todo`) for every open to-do, grouped by when it is due; ⇧⌘D changes a reminder's time.
 - **Images**: paste a screenshot (⌘V) or drop an image into a note. It is saved in the notes folder's `attachments`
-  folder and linked with plain Markdown; the note shows its images under its text.
+  folder and linked with plain Markdown; the note shows each image under the line that links it.
 - **Dictation**: hold ⌥ to talk into the search field or a note; double-press and hold ⌥ in any app for a quick note.
 - **Jot it down without opening a note**: type in the field and press ⌥↩, and it goes to the Inbox (or becomes a
   to-do when it says a time), with undo. Record a shortcut in Settings → Summon & Shortcuts to send the text selected

@@ -68,8 +68,8 @@ pub use folder::{FailedNote, Folder, ICloudDrive, MovedNotes, RenamedNote};
 pub use input_source::InputSource;
 pub use native_build::NativeBuild;
 pub use notes::{
-    Conflict, ConflictChoice, Note, NoteMeta, NoteVersion, Notes, RenamedLinks, ResolvedConflict,
-    SearchHit, Todo, TrashedNote,
+    Conflict, ConflictChoice, Note, NoteImage, NoteMeta, NoteVersion, Notes, RenamedLinks,
+    ResolvedConflict, SearchHit, Todo, TrashedNote,
 };
 pub use reminders::{DueEvent, Reminders};
 pub use sound_effects::SoundEffects;
