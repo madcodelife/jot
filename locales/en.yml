@@ -268,8 +268,7 @@ settings:
     notifications: Notifications
     notifications_hint: Show a notification when a to-do is due
     island: Notch Island
-    island_hint: Opens from the notch for reminders and notes from AI apps
-    island_no_notch: This display has no notch
+    island_hint: Opens at the top of the screen for reminders and notes from AI apps
     default_time: Default Time
     time: Time
     default_time_hint: Used when a reminder has a date but no time, like “pay rent tomorrow”.

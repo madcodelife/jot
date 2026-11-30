@@ -189,9 +189,9 @@ Dictation listens with `nsh-extra`'s `Speech` (`import { Speech } from "nsh-extr
 Dictation's language (`app/speechlang.ts`, pure): switched to while listening (the language tag, ⌘L: 中 → EN → 日 →
 繁, kept for the run) › chosen in the settings › on "auto", the input source's when it is Chinese or Japanese › the
 first of the user's languages that is Chinese, Japanese or English with a region › Jot's language in its usual region.
-The notch comes from NSH: `displays()` → `cutouts` (`nsh/desktop`). The island follows the display that has one,
-whichever is primary (a MacBook's lid open beside an external primary display), and hangs from its notch; where no
-display has one (the lid closed), it floats on the primary display ([below](#where-the-island-is-placement-and-shape)).
+The notch comes from NSH: `displays()` → `cutouts` (`nsh/desktop`). The island is on the primary display and hangs
+from its notch; where it has none (an external display), from its top, only as tall as its content
+([below](#where-the-island-is-placement-and-shape)). Settings let it be turned on and off on any display.
 
 ## The island and AI apps' writes (app/ui/Island.tsx)
 
@@ -252,19 +252,17 @@ every wait of the island is 600 ms at most).
 
 ### Where the island is (`placement` and `Shape`)
 
-`placement` picks the display and the island's shape, and everything around the island follows the shape: its
-window's height, the glow, the aurora's edge, the reminder's halo and the mark's fall.
+`placement` takes the primary display; the window's top is the screen's, centered on the notch or, with none, on the
+display. The island's open height (`Shape`) follows the notch, and its window's height, the glow and the reminder's
+halo follow that:
 
-- **Hanging from a notch**: the window's top is the screen's, centered on the notch; closed, the island is the notch's
-  size; open, it is `T.size.islandWidth` by `T.size.islandHeight` (93), the notch's black above the content, its bottom
-  corners round (`T.size.islandRadius`). The glow's box reaches off the screen above it, and the halo grows down from
-  its top. The avatar and the bell fall 66 points, out of the notch.
-- **Floating** where its display has no notch: a pill `FLOAT_GAP` (8) under the menu bar (`visibleBounds`), centered on
-  the display; as tall as the content with 15 above and below it (76), all four corners round (38, half its height:
-  concentric with the mark). The window still starts at the screen's top, so the room above the pill takes the glow
-  and the halo, which go around all four sides (the halo grows about the pill's middle). Closed, it is out of sight; it
-  grows down from under the menu bar. The avatar and the bell only drop 16 points as the content fades in, as nothing
-  hangs above them to fall from.
+- **From a notch**: closed, the island is the notch's size; open, it is `T.size.islandWidth` by `T.size.islandHeight`
+  (93), the notch's black above the content.
+- **With no notch** (an external display): closed, it is out of sight; open, it hangs from the menu bar's middle as tall
+  as its content with 15 above and below it (76), as there is no notch to hide above it.
+
+Either way its bottom corners are round (`T.size.islandRadius`), the glow's box reaches off the screen above it, the
+halo grows down from its top, and the avatar and the bell fall 66 points from above its top.
 
 ## The island's reminder (app/ui/Island.tsx)
 

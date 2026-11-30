@@ -24,11 +24,10 @@ import {
   Text,
   untracked,
   View,
-  type Bounds,
   type JSX,
 } from "nsh";
 import { AlertDialog, Radio, RadioGroup, Tab, Tabs } from "nsh/base";
-import { Application, displays, Window, type Display, type WindowRef } from "nsh/desktop";
+import { Application, Window, type WindowRef } from "nsh/desktop";
 import { t } from "nsh/i18n";
 import { AppleNotes, Connections, Folder, Summon, type AiClient, type MovedNotes } from "jot/native";
 import { aiBusy, aiClients, aiErrors, refreshClients, toggleClient } from "../connections";
@@ -661,9 +660,6 @@ function VoicePane() {
 
 // ——— Reminders ———
 
-/** Whether a display has a notch (a camera housing) for the island to open from. */
-const hasNotch = () => displays().some((d) => ((d as Display & { cutouts?: Bounds[] }).cutouts ?? []).length > 0);
-
 function RemindersPane() {
   const twelveHour = () => localeSettings().hourCycle === "h12" || localeSettings().hourCycle === "h11";
   return (
@@ -681,13 +677,12 @@ function RemindersPane() {
           <Row
             divider
             label={t("settings.reminders.island")}
-            hint={hasNotch() ? t("settings.reminders.island_hint") : t("settings.reminders.island_no_notch")}
+            hint={t("settings.reminders.island_hint")}
           >
             <MacSwitch
               testID="settings-island"
               label={t("settings.reminders.island")}
-              checked={islandOn() && hasNotch()}
-              disabled={!hasNotch()}
+              checked={islandOn()}
               onChange={setIsland}
             />
           </Row>

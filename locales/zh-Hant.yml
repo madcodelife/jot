@@ -266,8 +266,7 @@ settings:
     notifications: 桌面通知
     notifications_hint: 到時跳出系統通知
     island: 瀏海處的動態島
-    island_hint: 到時和 AI App 記筆記時，從瀏海處展開
-    island_no_notch: 這個螢幕沒有瀏海
+    island_hint: 到時和 AI App 記筆記時，在螢幕頂部展開
     default_time: 預設提醒時間
     time: 時間
     default_time_hint: 只寫日期時用這個時間，例如「明天繳房租」。
