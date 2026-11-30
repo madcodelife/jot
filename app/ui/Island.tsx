@@ -19,7 +19,7 @@ import { Animated, computed, createAnimatedValue, effect, Image, openUrl, reduce
 import type { SpeechErrorCode } from "nsh-extra";
 import { Button } from "nsh/base";
 import { displays, Window, type Display, type WindowRef } from "nsh/desktop";
-import { t } from "nsh/i18n";
+import { t, type TranslationKey } from "nsh/i18n";
 import { Folder, type AgentAction, type AgentActivity, type Todo } from "jot/native";
 import { openHistory } from "../history";
 import { inkFrames, playInk } from "../ink";
@@ -1142,7 +1142,7 @@ function WriteContent(props: { event: WriteEvent }) {
 }
 
 /** What each write other than a new note says. */
-const DONE_LABEL: Record<Exclude<AgentAction, "create">, string> = {
+const DONE_LABEL: Record<Exclude<AgentAction, "create">, TranslationKey> = {
   append: "island.appended",
   edit: "island.edited",
   todo: "island.todo_added",

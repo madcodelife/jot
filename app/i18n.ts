@@ -44,7 +44,9 @@ export const shownLanguage = computed<Language>(() => {
 
 /** `key`'s text for `count`: its `one` form for 1, `other` otherwise (English says "1 note", "2 notes"). */
 export function tn(key: string, count: number, args: Record<string, unknown> = {}): string {
-  return t(`${key}.${count === 1 ? "one" : "other"}`, { ...args, count });
+  // A key made of parts is not one `t` can check (its `.one` and `.other` take different parameters).
+  const plural = t as (key: string, options: Record<string, unknown>) => string;
+  return plural(`${key}.${count === 1 ? "one" : "other"}`, { ...args, count });
 }
 
 /** The words that open the to-do view in the language shown (`待办`, `todo`, `やること`), and `/todo` in any. */

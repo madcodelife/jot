@@ -1199,6 +1199,7 @@ dependencies = [
 name = "jot-store"
 version = "0.1.0"
 dependencies = [
+ "imagesize",
  "jiff",
  "notify-debouncer-mini",
  "objc2-foundation",
@@ -1481,7 +1482,7 @@ dependencies = [
 [[package]]
 name = "nsh-base"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=26c2d437124ebfc29efe4a19752a31d5e1511c88#26c2d437124ebfc29efe4a19752a31d5e1511c88"
+source = "git+https://github.com/longbridge/nsh?rev=64c59ff3971381eb5aebd5aa61799e94afd6a6a3#64c59ff3971381eb5aebd5aa61799e94afd6a6a3"
 dependencies = [
  "chrono",
  "html5ever",
@@ -1500,10 +1501,9 @@ dependencies = [
 [[package]]
 name = "nsh-core"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=26c2d437124ebfc29efe4a19752a31d5e1511c88#26c2d437124ebfc29efe4a19752a31d5e1511c88"
+source = "git+https://github.com/longbridge/nsh?rev=64c59ff3971381eb5aebd5aa61799e94afd6a6a3#64c59ff3971381eb5aebd5aa61799e94afd6a6a3"
 dependencies = [
  "cap-std",
- "chrono",
  "crc32fast",
  "flate2",
  "gif",
@@ -1521,10 +1521,10 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "simplecss",
+ "skrifa",
  "slab",
  "taffy",
  "tokio",
- "ttf-parser",
  "unicode-linebreak",
  "unicode-properties",
  "url",
@@ -1535,7 +1535,7 @@ dependencies = [
 [[package]]
 name = "nsh-engine"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=26c2d437124ebfc29efe4a19752a31d5e1511c88#26c2d437124ebfc29efe4a19752a31d5e1511c88"
+source = "git+https://github.com/longbridge/nsh?rev=64c59ff3971381eb5aebd5aa61799e94afd6a6a3#64c59ff3971381eb5aebd5aa61799e94afd6a6a3"
 dependencies = [
  "crossbeam-channel",
  "env_filter",
@@ -1552,7 +1552,7 @@ dependencies = [
 [[package]]
 name = "nsh-extra"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=26c2d437124ebfc29efe4a19752a31d5e1511c88#26c2d437124ebfc29efe4a19752a31d5e1511c88"
+source = "git+https://github.com/longbridge/nsh?rev=64c59ff3971381eb5aebd5aa61799e94afd6a6a3#64c59ff3971381eb5aebd5aa61799e94afd6a6a3"
 dependencies = [
  "block2",
  "dispatch2",
@@ -1596,20 +1596,20 @@ dependencies = [
 [[package]]
 name = "nsh-macros"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=26c2d437124ebfc29efe4a19752a31d5e1511c88#26c2d437124ebfc29efe4a19752a31d5e1511c88"
+source = "git+https://github.com/longbridge/nsh?rev=64c59ff3971381eb5aebd5aa61799e94afd6a6a3#64c59ff3971381eb5aebd5aa61799e94afd6a6a3"
 dependencies = [
  "imagesize",
  "proc-macro2",
  "quote",
+ "skrifa",
  "syn 2.0.119",
- "ttf-parser",
  "wuff",
 ]
 
 [[package]]
 name = "nsh-platform-android"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=26c2d437124ebfc29efe4a19752a31d5e1511c88#26c2d437124ebfc29efe4a19752a31d5e1511c88"
+source = "git+https://github.com/longbridge/nsh?rev=64c59ff3971381eb5aebd5aa61799e94afd6a6a3#64c59ff3971381eb5aebd5aa61799e94afd6a6a3"
 dependencies = [
  "jni",
  "libc",
@@ -1620,14 +1620,14 @@ dependencies = [
  "nsh-engine",
  "rustc-hash",
  "serde_json",
+ "skrifa",
  "tokio",
- "ttf-parser",
 ]
 
 [[package]]
 name = "nsh-platform-apple"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=26c2d437124ebfc29efe4a19752a31d5e1511c88#26c2d437124ebfc29efe4a19752a31d5e1511c88"
+source = "git+https://github.com/longbridge/nsh?rev=64c59ff3971381eb5aebd5aa61799e94afd6a6a3#64c59ff3971381eb5aebd5aa61799e94afd6a6a3"
 dependencies = [
  "block2",
  "cc",
@@ -1652,7 +1652,7 @@ dependencies = [
 [[package]]
 name = "nsh-platform-ios"
 version = "0.7.2"
-source = "git+https://github.com/longbridge/nsh?rev=26c2d437124ebfc29efe4a19752a31d5e1511c88#26c2d437124ebfc29efe4a19752a31d5e1511c88"
+source = "git+https://github.com/longbridge/nsh?rev=64c59ff3971381eb5aebd5aa61799e94afd6a6a3#64c59ff3971381eb5aebd5aa61799e94afd6a6a3"
 dependencies = [
  "block2",
  "dispatch2",
@@ -2332,7 +2332,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b8050abb251097357e24aff63ba2c52a6309ecb7d23a5474023df960a02694d8"
 dependencies = [
  "annotate-snippets",
- "base64 0.23.1",
+ "base64 0.22.1",
  "encoding_rs_io",
  "granit-parser",
  "nohash-hasher",
@@ -2888,12 +2888,6 @@ dependencies = [
  "serde",
  "stable_deref_trait",
 ]
-
-[[package]]
-name = "ttf-parser"
-version = "0.25.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "typenum"

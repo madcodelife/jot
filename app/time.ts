@@ -6,7 +6,7 @@
 // Words come from the translations, weekdays, months and clock times from
 // `Intl` in the language shown, on the user's 12- or 24-hour clock.
 import { localeSettings } from "nsh";
-import { t } from "nsh/i18n";
+import { t, type TranslationKey } from "nsh/i18n";
 import type { Todo } from "jot/native";
 import { shownLanguage, tn, type Language } from "./i18n";
 
@@ -56,7 +56,7 @@ const fullDate = (d: Date) => format(shownLanguage(), { year: "numeric", month: 
 
 /** How often a to-do comes back, short, in the language shown: `每月`, `Monthly`, `平日` (`"month"`, … as the store gives it). */
 export function repeatLabel(rule: string): string {
-  return t(`repeat.${rule}`);
+  return t(`repeat.${rule}` as TranslationKey);
 }
 
 /** A due time from the store (`"2026-11-14T09:00"`, or with a space), as a local date. */
