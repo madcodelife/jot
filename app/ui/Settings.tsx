@@ -485,9 +485,14 @@ function ImportGroup() {
   );
 }
 
+/**
+ * Whether the app opens at login, as the system said last; `null` until it has said. The page starts from it, so the
+ * switch does not show off and then turn on each time the page shows.
+ */
+const atLogin = signal<boolean | null>(null);
+
 function GeneralPane() {
   // Read when the page shows: the user may change it in System Settings meanwhile.
-  const atLogin = signal(false);
   void Application.launchAtLogin().then((on) => atLogin.set(on));
   async function setAtLogin(on: boolean) {
     atLogin.set(on);
@@ -540,7 +545,9 @@ function GeneralPane() {
       <SectionTitle>{t("settings.startup.label")}</SectionTitle>
       <Group>
         <Row label={t("settings.login.label")} hint={t("settings.login.hint")}>
-          <MacSwitch testID="settings-login" label={t("settings.login.label")} checked={atLogin()} onChange={(on) => void setAtLogin(on)} />
+          <If when={atLogin() !== null} else={<View style={{ width: 36, height: 16 }} />}>
+            <MacSwitch testID="settings-login" label={t("settings.login.label")} checked={atLogin() ?? false} onChange={(on) => void setAtLogin(on)} />
+          </If>
         </Row>
       </Group>
 
