@@ -1088,7 +1088,12 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
                 accessibilityLabel={t("lock.unlock_label", { title })}
                 class="flex-row items-center bg-paper-fg/7 hover:bg-paper-fg/12 active:opacity-70"
                 style={{ gap: 4, paddingHorizontal: 7, paddingVertical: 2, marginLeft: -7, borderRadius: T.radius.chip, borderCurve: "continuous" }}
-                onPress={() => setLocked(title, false)}
+                onPress={() => {
+                  setLocked(title, false);
+                  // The press took the keys from the note (a press outside a field ends its editing): typing goes on
+                  // in it, unlocked.
+                  editor?.focus();
+                }}
               >
                 <Icon name="lock" size={12} tint={token("paper-fg")} />
                 <Text class="font-semibold text-paper-fg" style={{ fontSize: T.type.meta }}>

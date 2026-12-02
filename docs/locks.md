@@ -53,7 +53,8 @@ What iCloud Drive does with it, checked on macOS 27 with one Mac signed in, in a
 Mac through the frontmatter, Finder, `chflags`) shows at the watcher's next report, after `settleLocks`. The open
 note (app/ui/Paper.tsx) is read-only while locked (`readOnly`: the editor, ticks, time chips, the time phrases' rewrite,
 list continuation, dictation all stop; the microphone hides) and its header shows a padlock and "Locked", a
-`Button` that unlocks it (`setLocked`, which saves the open note's edits before locking). Rows show a padlock
+`Button` that unlocks it (`setLocked`, which saves the open note's edits before locking) and puts the keys back in the
+note, which the press took from it. Rows show a padlock
 (`note-locked`). The to-do view's tick and the island's checkbox catch `ERR_JOT_LOCKED`: the footer says to unlock the
 note, the island shows "Locked" with a padlock for its checkbox and closes; the reminder still comes due. A locked note's
 version history can be read, its "Restore This Version" disabled ("Unlock the note to restore";

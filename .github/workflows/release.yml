@@ -123,8 +123,10 @@ jobs:
         id: nsh
         run: echo "which=$(scripts/install-nsh.sh --which)" >> "$GITHUB_OUTPUT"
 
-      # The build of NSH that `test` in `ci.yml` saves on `main` (see there).
+      # The build of NSH that `test` in `ci.yml` saves on `main`, for a commit of NSH (see there); a release is
+      # downloaded.
       - uses: actions/cache/restore@v6
+        if: ${{ !startsWith(steps.nsh.outputs.which, 'v') }}
         with:
           path: ~/.nsh
           key: nsh-${{ runner.os }}-${{ runner.arch }}-${{ steps.nsh.outputs.which }}-${{ steps.toolchain.outputs.cachekey }}
@@ -201,6 +203,7 @@ jobs:
         run: echo "which=$(scripts/install-nsh.sh --which)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache/restore@v6
+        if: ${{ !startsWith(steps.nsh.outputs.which, 'v') }}
         with:
           path: ~/.nsh
           key: nsh-${{ runner.os }}-${{ runner.arch }}-${{ steps.nsh.outputs.which }}-${{ steps.toolchain.outputs.cachekey }}
