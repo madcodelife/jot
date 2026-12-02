@@ -49,12 +49,16 @@ jobs:
         id: nsh
         run: echo "which=$(scripts/install-nsh.sh --which)" >> "$GITHUB_OUTPUT"
 
+      # A release of NSH (`v0.8.0`) is downloaded, in less than a minute, and nothing is cached for it: the script
+      # puts the release in place of whatever `~/.nsh` holds.
+      #
       # A commit of NSH is built from source, by a toolchain: a new Rust rebuilds all of NSH (27 minutes), so the key
       # has both, or a build of the commit by the old Rust is restored, built again and never saved. Without a build
       # of that commit by this Rust, an older one is restored: the script checks the new commit out over it and cargo
       # rebuilds only what changed.
       - uses: actions/cache/restore@v6
         id: nsh-cache
+        if: ${{ !startsWith(steps.nsh.outputs.which, 'v') }}
         with:
           path: ~/.nsh
           key: nsh-${{ runner.os }}-${{ runner.arch }}-${{ steps.nsh.outputs.which }}-${{ steps.toolchain.outputs.cachekey }}
@@ -103,7 +107,7 @@ jobs:
       - uses: actions/cache/save@v6
         if: >-
           always() && github.ref == 'refs/heads/main' && steps.install-nsh.outcome == 'success'
-          && steps.nsh-cache.outputs.cache-hit != 'true'
+          && !startsWith(steps.nsh.outputs.which, 'v') && steps.nsh-cache.outputs.cache-hit != 'true'
         with:
           path: ~/.nsh
           key: ${{ steps.nsh-cache.outputs.cache-primary-key }}

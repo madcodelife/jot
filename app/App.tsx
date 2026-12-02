@@ -2,9 +2,9 @@
 // start by typing, and to-dos inside them that remind you on time. Claude
 // writes to the same folder (through `jot-mcp`); the island shows it.
 //
-// The main window stays hidden (nsh.json `window.defaultVisible`): the app
-// lives in the menu bar, and its UI is the panel's popup window, the
-// settings window and, on macOS, the island's overlay.
+// No main window: the app lives in the menu bar, and its UI is the
+// `<Window>`s, the panel's popup window, the settings window and, on macOS,
+// the island's overlay.
 //
 // Dictation: ⌥ held in the panel (or its microphones) types into the field
 // or the open note (app/ui/Panel.tsx, app/ui/Paper.tsx); the double press

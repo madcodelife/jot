@@ -70,8 +70,16 @@ case "$source" in
     fi
     ;;
   registry+*)
+    # NSH's script always links `nsh` into `$HOME/.local/bin`: it runs with a home of its own, and `nsh` is linked
+    # here into `$bin`, or nowhere.
+    home=$(mktemp -d)
     curl -fsSL "https://github.com/longbridge/nsh/releases/download/$label/install.sh" |
-      NSH_VERSION="$label" NSH_INSTALL_DIR="$dir" sh
+      HOME="$home" PATH="$home/.local/bin:$PATH" NSH_VERSION="$label" NSH_INSTALL_DIR="$dir" sh
+    rm -rf "$home"
+    if [ -n "$bin" ]; then
+      mkdir -p "$bin"
+      ln -sf "$dir/bin/nsh" "$bin/nsh"
+    fi
     ;;
 esac
 
