@@ -259,9 +259,14 @@ settings:
     system: 自動
     light: ライト
     dark: ダーク
+    scheme: カラースキーム
   theme:
-    label: パネルのテーマ
-    footnote: テーマで変わるのはパネルの色だけです。
+    light: ライトモード
+    dark: ダークモード
+    active: 使用中
+    default: デフォルト
+    builtin: 内蔵
+    footnote: テーマで変わるのはパネルの色だけです。ライトモードとダークモードでそれぞれ選べます。
     selected: 選択中
   reminders:
     notifications: 通知

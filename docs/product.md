@@ -203,8 +203,8 @@ is the notifications' and stays the system's to govern.
 Does: the macOS desktop (NSH's AppKit backend), resident in the tray, the floating panel summoned by double-pressing ⌥,
 search-to-create, jotting into the Inbox or a to-do without opening a note (said, typed with ⌥↩, or another app's
 selection captured), editing with autosave and a local version history, images pasted or dropped into notes, watching the folder for changes, to-dos and desktop reminders, `jot-mcp`
-and one-click connection to the AI apps on the Mac, light and dark themes, locked notes, (allowed in Settings) AI
-apps moving notes to the Trash and rewriting them, and importing from Apple Notes.
+and one-click connection to the AI apps on the Mac, light and dark themes (one chosen for each appearance), locked
+notes, (allowed in Settings) AI apps moving notes to the Trash and rewriting them, and importing from Apple Notes.
 
 Not yet: Windows, Linux and phones (the next step, from the same code; due reminders on phones wait for scheduled
 notifications in NSH), syncing of its own, tags and nested folders, rich text, scratch blocks and inline calculation.

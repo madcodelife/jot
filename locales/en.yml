@@ -260,9 +260,14 @@ settings:
     system: Auto
     light: Light
     dark: Dark
+    scheme: Color scheme
   theme:
-    label: Panel Theme
-    footnote: Themes only change the panel’s colors.
+    light: Light Mode
+    dark: Dark Mode
+    active: Active
+    default: Default
+    builtin: Built-in
+    footnote: Themes only change the panel’s colors. Light and dark mode each keep their own.
     selected: Selected
   reminders:
     notifications: Notifications

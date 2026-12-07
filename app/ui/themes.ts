@@ -4,11 +4,13 @@
 // themes (GitHub, One Dark Pro and Atom One Light, Dracula and Alucard, Tokyo
 // Night, Catppuccin, Gruvbox; all MIT), picked for a notes panel rather than
 // an editor and held to WCAG AA. The appearance (light,
-// dark or the system's) picks the half; the theme is applied at run time
-// with `setTheme`. A change crossfades: for a moment the surfaces carry a
+// dark or the system's) picks the half, and the user picks a theme for each
+// (GitHub's light half in light, Dracula's dark half in dark): the pair is
+// applied at run time with `setTheme`, the light theme's light half with the
+// dark theme's dark half. A change crossfades: for a moment the surfaces carry a
 // colour transition (`fade()`), so the new colours ease in instead of
 // snapping, in one frame on the native side.
-import { computed, setColorScheme, setTheme, signal, untracked } from "nsh";
+import { colorScheme, computed, setColorScheme, setTheme, signal, untracked } from "nsh";
 import base from "./theme.json";
 import palettes from "./themes.json";
 
@@ -30,6 +32,12 @@ export function themeFromStored(stored: string | null): ThemeName {
 
 /** Light, dark, or the system's. */
 export type Appearance = "system" | "light" | "dark";
+
+/** A half of a theme: the colours it shows in light or in dark. */
+export type Mode = "light" | "dark";
+
+/** The theme chosen for each appearance. */
+export type ThemePair = Readonly<Record<Mode, ThemeName>>;
 
 type Vars = Record<string, string>;
 interface Palette {
@@ -76,31 +84,52 @@ export function themeVars(name: ThemeName) {
   };
 }
 
-/** A theme's colours for its card in the settings, a small panel drawn in them: the surface, the selected row and its words, the text, the paper and its text, a reminder's and an AI app's colours. */
-export function swatch(name: ThemeName, dark: boolean) {
-  const vars = themeVars(name).cssVars[dark ? "dark" : "light"];
+/** The theme as `setTheme` takes it for `pair`: the light theme's light half and the dark theme's dark half. */
+export function pairVars(pair: ThemePair) {
   return {
-    surface: PALETTES[name].swatch[dark ? "dark" : "light"],
-    /** The selected row's fill, as the list draws it (`bg-primary/12`: the accent at 12%, `1f`), and its title. */
-    selected: `${vars.primary.slice(0, 7)}1f`,
-    selectedInk: vars["selected-ink"],
-    ink: vars["glass-fg"],
-    muted: vars["glass-muted"],
-    line: vars["glass-line"],
-    paper: vars.paper,
-    paperInk: vars["paper-fg"],
-    paperMuted: vars["paper-muted"],
-    box: vars["accent-ink"],
-    due: vars.due,
-    agent: vars.agent,
+    cssVars: {
+      theme: base.cssVars.theme,
+      light: themeVars(pair.light).cssVars.light,
+      dark: themeVars(pair.dark).cssVars.dark,
+    },
   };
 }
 
-/** The theme shown. */
-export const activeTheme = signal<ThemeName>("default");
+/** `#rrggbb` of `fg` (`#rrggbb` or `#rrggbbaa`) drawn over the opaque `bg`. */
+function over(fg: string, bg: string): string {
+  const ch = (h: string, i: number) => Number.parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  const alpha = fg.length === 9 ? ch(fg, 3) / 255 : 1;
+  const mix = (i: number) => Math.round(ch(fg, i) * alpha + ch(bg, i) * (1 - alpha));
+  return `#${[0, 1, 2].map((i) => mix(i).toString(16).padStart(2, "0")).join("")}`;
+}
 
-/** The theme draws without glass: opaque surfaces and hard edges. */
-export const solidTheme = computed(() => PALETTES[activeTheme()].solid);
+/**
+ * A theme's colours for its card in the settings, in one half: the surface, the text, the paper and its to-do box,
+ * the accent, and the palette its dots show, opaque on the surface (the text, the accent, an AI app, overdue, done, a
+ * heading, the secondary text).
+ */
+export function swatch(name: ThemeName, dark: boolean) {
+  const vars = themeVars(name).cssVars[dark ? "dark" : "light"];
+  const surface = PALETTES[name].swatch[dark ? "dark" : "light"];
+  const dots = [vars["glass-fg"], vars.primary, vars.agent, vars.late, vars.ok, vars.heading, vars["glass-muted"]];
+  return {
+    surface,
+    ink: vars["glass-fg"],
+    paper: vars.paper,
+    box: vars["accent-ink"],
+    accent: vars.primary,
+    palette: dots.map((c) => over(c, surface)),
+  };
+}
+
+/** The themes shown, one per appearance. */
+export const activeThemes = signal<ThemePair>({ light: "default", dark: "default" });
+
+/** The theme of the appearance shown (`colorScheme()`, which follows the appearance chosen or the system's). */
+export const shownTheme = computed(() => activeThemes()[colorScheme()]);
+
+/** The theme shown draws without glass: opaque surfaces and hard edges. */
+export const solidTheme = computed(() => PALETTES[shownTheme()].solid);
 
 /** Theme `name` tints the glass (its `glass-tint` is not clear). */
 const tints = (name: ThemeName) => !/00$/i.test((PALETTES[name].light["glass-tint"] ?? "#00000000").slice(-2));
@@ -113,8 +142,8 @@ const tints = (name: ThemeName) => !/00$/i.test((PALETTES[name].light["glass-tin
  */
 export const drawsSurface = (name: ThemeName, nativeGlass: boolean) => !nativeGlass || PALETTES[name].solid || tints(name);
 
-/** The theme tints the native glass. */
-export const tintedGlass = computed(() => tints(activeTheme()));
+/** The theme shown tints the native glass. */
+export const tintedGlass = computed(() => tints(shownTheme()));
 
 /** A colour change is under way: surfaces ease into the new colours. */
 const fading = signal(false);
@@ -134,13 +163,14 @@ function crossfade(change: () => void) {
   }, 0);
 }
 
-/** Shows theme `name`; `animate: false` at launch, before anything shows. */
-export function applyTheme(name: ThemeName, options: { animate?: boolean } = {}) {
+/** Shows the themes of `pair`, each in its appearance; `animate: false` at launch, before anything shows. */
+export function applyTheme(pair: ThemePair, options: { animate?: boolean } = {}) {
   const apply = () => {
-    activeTheme.set(name);
-    setTheme(name === "default" ? null : themeVars(name));
+    activeThemes.set({ light: pair.light, dark: pair.dark });
+    setTheme(pair.light === "default" && pair.dark === "default" ? null : pairVars(pair));
   };
-  if (options.animate === false || untracked(activeTheme) === name) apply();
+  const now = untracked(activeThemes);
+  if (options.animate === false || (now.light === pair.light && now.dark === pair.dark)) apply();
   else crossfade(apply);
 }
 

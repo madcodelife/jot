@@ -260,9 +260,14 @@ settings:
     system: 跟随系统
     light: 浅色
     dark: 深色
+    scheme: 配色方案
   theme:
-    label: 浮窗主题
-    footnote: 主题只换浮窗的颜色。
+    light: 浅色模式
+    dark: 深色模式
+    active: 使用中
+    default: 默认
+    builtin: 内置
+    footnote: 主题只换浮窗的颜色。浅色和深色模式各用各的主题。
     selected: 已选
   reminders:
     notifications: 桌面通知
