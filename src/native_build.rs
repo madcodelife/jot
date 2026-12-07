@@ -41,6 +41,12 @@ pub const fn is_fingerprint(value: &str) -> bool {
     true
 }
 
+/// The fingerprint's bytes, kept whole in the executable: a release checks the
+/// executable holds them (`release.yml`). Copied from the constant alone, the
+/// x86_64 build writes the 16 bytes as two immediates and the text is nowhere.
+#[used]
+static EMBEDDED: &str = FINGERPRINT;
+
 // A fingerprint the app's code cannot compare (a typo in the environment) is
 // a build error, not an app that silently takes no packages.
 const _: () = assert!(
@@ -58,7 +64,7 @@ impl NativeBuild {
     /// development build): a package runs here only when it was published
     /// for the same one.
     pub fn fingerprint() -> String {
-        FINGERPRINT.to_owned()
+        std::hint::black_box(EMBEDDED).to_owned()
     }
 }
 
