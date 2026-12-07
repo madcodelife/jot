@@ -56,7 +56,7 @@ import {
   soundEffectsOn,
   SPEECH_LANGUAGES,
   speechLanguage,
-  theme,
+  themes,
   type LanguageChoice,
   type SpeechLanguageChoice,
 } from "../settings";
@@ -68,7 +68,7 @@ import appIcon from "./app-icon.svg";
 import { FORM, Hint, MacSwitch, PopupButton, PushButton, ShortcutField, TimeInput } from "./controls";
 import { Icon, type IconName } from "./icons";
 import { fadeTo } from "./motion";
-import { fade, swatch, THEMES, type Appearance, type ThemeName } from "./themes";
+import { fade, swatch, THEMES, type Appearance, type Mode, type ThemeName } from "./themes";
 import { T } from "./tokens";
 
 /** The pages: the sidebar's, in its order, and the app card's "about". */
@@ -715,8 +715,18 @@ function RemindersPane() {
 
 // ——— Appearance ———
 
-/** The appearances' thumbnails: a sliver of a window in each, the automatic one half light and half dark. */
-const THUMB = { light: "#f2f2f4", dark: "#2a2a2d", lightBar: "#d8d8dc", darkBar: "#47474b" } as const;
+/** A caption inside a group, over what it names ("Color scheme", "Default", "Built-in"). */
+function Caption(props: { children: string }) {
+  return (
+    <Text class="font-medium text-sys-muted" style={{ height: CAPTION, fontSize: FORM.hint, numberOfLines: 1, marginLeft: 3 }}>
+      {props.children}
+    </Text>
+  );
+}
+
+/** A caption's line, and the room under it before what it names. */
+const CAPTION = 14;
+const CAPTION_GAP = 6;
 
 function AppearancePane() {
   const modes = (): { value: Appearance; label: string }[] => [
@@ -727,155 +737,250 @@ function AppearancePane() {
   return (
     <>
       <Group>
-        <RadioGroup
-          testID="settings-appearance"
-          accessibilityLabel={t("settings.appearance.label")}
-          class="flex-row justify-center"
-          style={{ gap: 16, paddingTop: 14, paddingBottom: 12, paddingHorizontal: 12 }}
-        >
-          <Each of={modes()} key={(m) => m.value}>
-            {(mode) => <AppearanceThumb value={mode().value} label={mode().label} />}
-          </Each>
-        </RadioGroup>
+        <View style={{ gap: CAPTION_GAP, paddingTop: 10, paddingBottom: 10, paddingHorizontal: 12 }}>
+          <Caption>{t("settings.appearance.scheme")}</Caption>
+          <RadioGroup
+            testID="settings-appearance"
+            accessibilityLabel={t("settings.appearance.label")}
+            class="flex-row"
+            style={{ gap: THUMB.gap }}
+          >
+            <Each of={modes()} key={(m) => m.value}>
+              {(mode) => <AppearanceThumb value={mode().value} label={mode().label} />}
+            </Each>
+          </RadioGroup>
+        </View>
       </Group>
 
-      <SectionTitle>{t("settings.theme.label")}</SectionTitle>
-      <Group>
-        <RadioGroup
-          testID="settings-theme"
-          accessibilityLabel={t("settings.theme.label")}
-          class="flex-row flex-wrap"
-          style={{ rowGap: 10, columnGap: CARD.gap, paddingTop: 12, paddingBottom: 10, paddingHorizontal: CARD.inset }}
-        >
-          <Each of={[...THEMES]} key={(name) => name}>
-            {(name) => <ThemeCard name={name()} />}
-          </Each>
-        </RadioGroup>
-      </Group>
+      <ThemeGroup mode="light" />
+      <ThemeGroup mode="dark" />
       <Footnote>{t("settings.theme.footnote")}</Footnote>
     </>
+  );
+}
+
+/**
+ * The appearances' thumbnails, after macOS's: a coloured wallpaper with a small Jot panel on it (its search field,
+ * a selected row in the accent and two more), light or dark; the automatic one split across, light to the upper left.
+ */
+const THUMB = {
+  width: 108,
+  height: 68,
+  gap: 12,
+  wallpaper: "linear-gradient(135deg, #2f7cf6 0%, #5a5ff0 45%, #b05be8 100%)",
+  light: { panel: "#f7f7f9", field: "#e3e4e8", row: "#c8c9cf", selected: "#0064e124", accent: "#0064e1" },
+  dark: { panel: "#25262b", field: "#3a3b41", row: "#5a5b62", selected: "#4ea1ff33", accent: "#4ea1ff" },
+} as const;
+
+/** The small Jot panel on an appearance's thumbnail. */
+function MiniPanel(props: { dark: boolean; mask?: string }) {
+  const c = () => (props.dark ? THUMB.dark : THUMB.light);
+  const bar = (color: string, width: `${number}%`) => <View style={{ width, height: 3, borderRadius: 1.5, backgroundColor: color }} />;
+  return (
+    <View
+      class="absolute"
+      style={{
+        left: 16,
+        right: 16,
+        top: 13,
+        bottom: 13,
+        gap: 4,
+        padding: 5,
+        borderRadius: 6,
+        borderCurve: "continuous",
+        backgroundColor: c().panel,
+        boxShadow: [{ x: 0, y: 1, blur: 3, color: "#00000040" }],
+        maskImage: props.mask,
+      }}
+    >
+      <View style={{ height: 7, borderRadius: 3.5, backgroundColor: c().field }} />
+      <View style={{ height: 8, borderRadius: 2.5, justifyContent: "center", paddingHorizontal: 3, backgroundColor: c().selected }}>
+        {bar(c().accent, "55%")}
+      </View>
+      <View style={{ paddingHorizontal: 3, gap: 4 }}>
+        {bar(c().row, "70%")}
+        {bar(c().row, "45%")}
+      </View>
+    </View>
   );
 }
 
 /** One appearance: its thumbnail, ringed in the accent when chosen, and its name. */
 function AppearanceThumb(props: { value: Appearance; label: string }) {
   const chosen = () => appearance() === props.value;
-  const half = (dark: boolean) => (
-    <View class="flex-1" style={{ backgroundColor: dark ? THUMB.dark : THUMB.light, paddingTop: 8, paddingLeft: dark ? 0 : 8, paddingRight: dark ? 8 : 0 }}>
-      <View
-        style={{
-          flex: 1,
-          backgroundColor: dark ? "#1c1c1e" : "#ffffff",
-          borderTopLeftRadius: dark ? 0 : 4,
-          borderTopRightRadius: dark ? 4 : 0,
-        }}
-      >
-        <View style={{ height: 7, backgroundColor: dark ? THUMB.darkBar : THUMB.lightBar, borderTopLeftRadius: dark ? 0 : 4, borderTopRightRadius: dark ? 4 : 0 }} />
-      </View>
-    </View>
-  );
   return (
     <Radio
       testID={`settings-appearance:${props.value}`}
       checked={chosen()}
       onChange={() => setAppearance(props.value)}
       accessibilityLabel={props.label}
-      style={{ alignItems: "center", gap: 6 }}
+      style={{ alignItems: "center", gap: 5 }}
     >
       <View
         class={chosen() ? "border-sys-accent" : "border-transparent"}
-        style={{ padding: 0, borderWidth: 3, borderRadius: 10, borderCurve: "continuous" }}
+        style={{ padding: 0, borderWidth: 3, borderRadius: 12, borderCurve: "continuous" }}
       >
         <View
-          class="flex-row border-sys-button-edge"
-          style={{ width: 86, height: 54, borderWidth: 0.5, borderRadius: 7, borderCurve: "continuous", overflow: "hidden" }}
+          class="border-sys-button-edge"
+          style={{
+            width: THUMB.width,
+            height: THUMB.height,
+            borderWidth: 0.5,
+            borderRadius: 9,
+            borderCurve: "continuous",
+            overflow: "hidden",
+            backgroundImage: THUMB.wallpaper,
+          }}
         >
-          <If when={props.value !== "dark"}>{half(false)}</If>
-          <If when={props.value !== "light"}>{half(true)}</If>
+          <MiniPanel dark={props.value === "dark"} />
+          <If when={props.value === "system"}>
+            <MiniPanel dark mask="linear-gradient(120deg, transparent 50%, #000000 50%)" />
+          </If>
         </View>
       </View>
-      <Text class={chosen() ? "font-medium text-sys-fg" : "text-sys-muted"} style={{ fontSize: 11, numberOfLines: 1 }}>
+      <Text class={chosen() ? "font-semibold text-sys-fg" : "text-sys-muted"} style={{ fontSize: 11, numberOfLines: 1 }}>
         {props.label}
       </Text>
     </Radio>
   );
 }
 
-/** The theme cards: three to a row across the group. */
-const CARD = { width: 133, height: 78, gap: 12, inset: 12 } as const;
+/**
+ * The theme cards (ringed included; `under`, the room below their names, where the row's scroll bar shows), and the
+ * row of built-in ones: what of the group's width is left past the default's card and the hairline. The row scrolls
+ * card by card (`STEP`): it starts and stops with a whole card at its left edge, never a sliver of the one before.
+ */
+const CARD = { width: 96, height: 56, gap: 8, inset: 12, divider: 10, under: 11 } as const;
+const ROW_WIDTH = WIDTH - SIDEBAR - 2 * 20 - CARD.inset - CARD.width - 2 * CARD.divider - 0.5;
+const STEP = CARD.width + CARD.gap;
+
+/** The built-in themes, past the default. */
+const BUILT_IN: readonly ThemeName[] = THEMES.filter((name) => name !== "default");
+
+/** The steps it takes to show card `index` whole: the fewest that bring its right edge into the row. */
+const stepsTo = (index: number) => Math.max(0, Math.ceil((index * STEP + CARD.width - ROW_WIDTH) / STEP));
+
+/** The room after the last card: enough that the row's end is a whole step too, so scrolled to it the first card shown is whole. */
+const ROW_END = stepsTo(BUILT_IN.length - 1) * STEP + ROW_WIDTH - ((BUILT_IN.length - 1) * STEP + CARD.width);
+
+/** How far the row of built-in themes starts scrolled: whole steps, the fewest that show `name`'s card whole. */
+const rowOffset = (name: ThemeName) => stepsTo(Math.max(0, BUILT_IN.indexOf(name))) * STEP;
 
 /**
- * A theme as a small panel drawn in its colours for the appearance shown (its surface, a selected row in its accent,
- * the list's text, a note's paper with a to-do, its reminder and an AI app's mark), ringed in the system's accent when
- * chosen, its name under it. The panel itself hides while the settings have the focus, so the cards are where a
- * theme shows as it is chosen.
+ * An appearance's theme: its title ("— Active" after the one shown), then on one plate the default's card, a hairline,
+ * and the built-in themes in a row that scrolls sideways. Each card draws that appearance's half of its theme.
  */
-function ThemeCard(props: { name: ThemeName }) {
-  const c = () => swatch(props.name, colorScheme() === "dark");
-  const chosen = () => theme() === props.name;
-  const bar = (color: string, width: number | `${number}%`, height = 3) => (
-    <View style={{ width, height, borderRadius: height / 2, backgroundColor: color }} />
+function ThemeGroup(props: { mode: Mode }) {
+  const title = () => t(`settings.theme.${props.mode}`);
+  return (
+    <>
+      <View testID={`settings-theme-title:${props.mode}`} class="flex-row items-center" style={{ gap: 4, marginTop: 18, marginBottom: 7, marginLeft: 2 }}>
+        <Text role="header" class="font-semibold text-sys-fg" style={{ fontSize: 13 }}>
+          {title()}
+        </Text>
+        <If when={colorScheme() === props.mode}>
+          <Text testID={`settings-theme-active:${props.mode}`} class="text-sys-muted" style={{ fontSize: 13 }}>
+            {`— ${t("settings.theme.active")}`}
+          </Text>
+        </If>
+      </View>
+      <Group>
+        <RadioGroup
+          testID={`settings-theme:${props.mode}`}
+          accessibilityLabel={title()}
+          class="flex-row"
+          style={{ paddingTop: 10, paddingLeft: CARD.inset }}
+        >
+          {/* The plate's room under the names is the row's own, so its scroll bar shows there, under them. */}
+          <View style={{ gap: CAPTION_GAP, paddingBottom: CARD.under }}>
+            <Caption>{t("settings.theme.default")}</Caption>
+            <ThemeCard mode={props.mode} name="default" />
+          </View>
+          <View style={{ paddingTop: CAPTION + CAPTION_GAP, marginHorizontal: CARD.divider }}>
+            <View class={`bg-sys-line ${fade()}`} style={{ width: 0.5, height: CARD.height + 6 }} />
+          </View>
+          <View class="flex-1" style={{ minWidth: 0, gap: CAPTION_GAP }}>
+            <Caption>{t("settings.theme.builtin")}</Caption>
+            <Scroll
+              testID={`settings-theme-row:${props.mode}`}
+              horizontal
+              contentOffset={{ x: rowOffset(untracked(themes[props.mode])) }}
+              snapToInterval={STEP}
+              snapToAlignment="start"
+              decelerationRate="fast"
+              contentClass="flex-row"
+              contentStyle={{ gap: CARD.gap, paddingRight: ROW_END, paddingBottom: CARD.under }}
+            >
+              <Each of={BUILT_IN} key={(name) => name}>
+                {(name) => <ThemeCard mode={props.mode} name={name()} />}
+              </Each>
+            </Scroll>
+          </View>
+        </RadioGroup>
+      </Group>
+    </>
   );
+}
+
+/**
+ * A theme as a card in its colours for appearance `mode`: its surface, "Aa" in its text colour, a chip of a note's
+ * paper with a to-do box in the accent's ink beside a bar of the accent, and its palette as a row of overlapping dots.
+ * Ringed in the system's accent when chosen, its name under it.
+ */
+function ThemeCard(props: { mode: Mode; name: ThemeName }) {
+  const c = () => swatch(props.name, props.mode === "dark");
+  const chosen = () => themes[props.mode]() === props.name;
   return (
     <Radio
-      testID={`theme:${props.name}`}
+      testID={`theme:${props.mode}:${props.name}`}
       checked={chosen()}
-      onChange={() => setThemeName(props.name)}
+      onChange={() => setThemeName(props.mode, props.name)}
       accessibilityLabel={t(`theme.${props.name}`)}
-      style={{ width: CARD.width, alignItems: "center", gap: 5 }}
+      style={{ width: CARD.width, alignItems: "center", gap: 4 }}
     >
       <View
         class={chosen() ? "border-sys-accent" : "border-transparent"}
-        style={{ alignSelf: "stretch", padding: 0, borderWidth: 2.5, borderRadius: 10, borderCurve: "continuous" }}
+        style={{ alignSelf: "stretch", padding: 0, borderWidth: 3, borderRadius: 12, borderCurve: "continuous" }}
       >
         <View
-          testID={`theme-card:${props.name}`}
-          class="flex-row border-sys-button-edge"
+          testID={`theme-card:${props.mode}:${props.name}`}
+          class="border-sys-button-edge"
           style={{
             height: CARD.height,
-            gap: 5,
-            padding: 6,
+            justifyContent: "space-between",
+            paddingTop: 6,
+            paddingBottom: 8,
+            paddingHorizontal: 8,
             borderWidth: 0.5,
-            borderRadius: 7,
+            borderRadius: 9,
             borderCurve: "continuous",
             overflow: "hidden",
             backgroundColor: c().surface,
           }}
         >
-          <View style={{ width: "40%", gap: 6 }}>
-            {/* The selected row, as the list draws it: a light accent fill under a title in the accent's ink. */}
-            <View
-              testID={`theme-card-selected:${props.name}`}
-              style={{ height: 13, borderRadius: 3, justifyContent: "center", paddingHorizontal: 4, backgroundColor: c().selected }}
-            >
-              {bar(c().selectedInk, "75%")}
+          <View class="flex-row items-center" style={{ gap: 4 }}>
+            <Text style={{ flex: 1, fontSize: 19, color: c().ink, numberOfLines: 1 }}>Aa</Text>
+            <View class="items-center justify-center" style={{ width: 16, height: 15, borderRadius: 4, backgroundColor: c().paper }}>
+              <View style={{ width: 7, height: 7, borderRadius: 2, borderWidth: 1.25, borderColor: c().box }} />
             </View>
-            <View style={{ gap: 3, paddingHorizontal: 4 }}>
-              {bar(c().ink, "80%")}
-              {bar(c().muted, "55%", 2)}
-            </View>
-            <View style={{ gap: 3, paddingHorizontal: 4 }}>
-              <View class="flex-row items-center" style={{ gap: 3 }}>
-                {bar(c().ink, "60%")}
-                <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: c().agent }} />
-              </View>
-              {bar(c().muted, "45%", 2)}
-            </View>
+            <View style={{ width: 6, height: 15, borderRadius: 3, backgroundColor: c().accent }} />
           </View>
-          <View style={{ flex: 1, gap: 5, padding: 6, borderRadius: 4, backgroundColor: c().paper }}>
-            {bar(c().paperInk, "70%", 4)}
-            {bar(c().paperMuted, "45%", 2)}
-            <View class="flex-row items-center" style={{ gap: 3, marginTop: 2 }}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: c().box }} />
-              {bar(c().paperInk, "35%")}
-              <View style={{ width: 16, height: 6, borderRadius: 2, backgroundColor: `${c().due.slice(0, 7)}26`, justifyContent: "center", paddingHorizontal: 2 }}>
-                {bar(c().due, "100%", 2)}
-              </View>
-            </View>
-            <View class="flex-row items-center" style={{ gap: 3 }}>
-              <View style={{ width: 6, height: 6, borderRadius: 3, borderWidth: 1, borderColor: c().box }} />
-              {bar(c().paperInk, "50%")}
-            </View>
+          <View testID={`theme-dots:${props.mode}:${props.name}`} class="flex-row">
+            <Each of={c().palette}>
+              {(color, index) => (
+                <View
+                  style={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: 6,
+                    marginLeft: index() === 0 ? 0 : -4,
+                    borderWidth: 1,
+                    borderColor: c().surface,
+                    backgroundColor: color(),
+                  }}
+                />
+              )}
+            </Each>
           </View>
         </View>
       </View>

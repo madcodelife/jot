@@ -7,7 +7,7 @@
 // same screens pick them up when those targets are built (their colors are
 // the theme's for now: see `colors` below).
 import { platform, token } from "nsh";
-import { activeTheme, drawsSurface, solidTheme, tintedGlass } from "./themes";
+import { drawsSurface, shownTheme, solidTheme, tintedGlass } from "./themes";
 
 /** A spring as SwiftUI states it: how long it takes and how much it bounces. */
 export interface Spring {
@@ -624,7 +624,7 @@ export function materialStyle() {
  * (`GLASS_WORST` in app/tests/settings.test.tsx checks it) and all but vanishes where the glass is light (or dark)
  * already. Reactive.
  */
-export const materialFill = () => (drawsSurface(activeTheme(), nativeGlass) ? "bg-glass-fill" : "bg-glass-veil");
+export const materialFill = () => (drawsSurface(shownTheme(), nativeGlass) ? "bg-glass-fill" : "bg-glass-veil");
 
 /**
  * The floating layer's rim: none on Liquid Glass, which draws its own lit edge (Spotlight has no other), a hairline

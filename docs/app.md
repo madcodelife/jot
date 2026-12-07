@@ -1,8 +1,8 @@
 # The app
 
 The app's Rust face (`jot/native`), the island, the list's rows and their motion, the to-do view's motion and Jot's
-sounds, the open note's keys and live preview, links between notes, images pasted and dropped into it, a note's emoji,
-row actions, jotting without opening a note (quick notes, ⌥↩ and the capture shortcut), importing from Apple Notes,
+sounds, the themes of light and dark and their settings, the open note's keys and live preview, links between notes,
+images pasted and dropped into it, a note's emoji, row actions, jotting without opening a note (quick notes, ⌥↩ and the capture shortcut), importing from Apple Notes,
 updates and packaging. Part of [the architecture](architecture.md).
 
 ## The app's Rust face (`jot/native`, src/)
@@ -316,6 +316,34 @@ needed the colored words a shade deeper in light (lighter in dark): `agent-ink`,
 glass (`GLASS_WORST`, the dark one as measured under the veil, since the glass lightens what is drawn in it a little)
 as well as the cards' colors. Without native glass (earlier macOS), the blur and `glass-fill` stay as they were.
 
+## Themes per appearance (app/ui/themes.ts, app/settings.ts, app/ui/Settings.tsx)
+
+Each theme has a light and a dark half (`themes.json` over `theme.json`), and the user picks one theme for light and
+one for dark (GitHub when light, Dracula when dark). They are kept apart: `jot.theme` the light one (the one theme
+earlier versions kept), `jot.theme.dark` the dark one. Without `jot.theme.dark`, the dark one is the stored
+`jot.theme`, so an earlier choice carries over to both, and it is stored as `jot.theme.dark` at once, so it stays the
+dark one when the light one changes; with neither stored (a new user), `jot.theme.dark` is stored as the default. A retired name is stored as its successor in either key (`RETIRED`); a name Jot
+does not know (a later version's theme) shows as the default and stays stored.
+
+`setTheme` takes the light theme's light half and the dark theme's dark half (`pairVars`; none while both are the
+default), so the system's switch between light and dark changes the colors with nothing else to do. What a theme
+decides beyond its colors follows the theme of the appearance shown (`shownTheme`, from `colorScheme()`, which follows
+the appearance chosen or the system's): a solid surface without glass (`solidTheme`, high contrast), a tint of the
+glass (`tintedGlass`), its own fill over the glass (`materialFill`) and the hairline edge (`materialEdge`). A choice
+crossfades as before (`fade()`).
+
+Settings → Appearance, after macOS's own: a group with a caption ("Color scheme") over the three appearances, each a
+thumbnail of a coloured wallpaper with a small Jot panel on it, light or dark (the automatic one split across, light
+to the upper left), ringed in the system's accent when chosen. Under it a group per appearance, "Light Mode" and "Dark
+Mode", the one shown marked "— Active". In each, under the captions "Default" and "Built-in", the default theme's
+card, a hairline, then the other themes in a row that scrolls sideways card by card (a whole card at its left edge,
+never a sliver) and opens on the fewest steps that show the chosen card whole. A card
+draws its appearance's half of its theme whichever appearance is shown: the panel's surface (`swatch().surface`), "Aa"
+in its text color, a chip of a note's paper with a to-do box in the accent's ink beside a bar of the accent, and a row
+of overlapping dots of its palette (text, accent, AI apps, overdue, done, headings, secondary text, each opaque on the
+surface). The chosen card is ringed in the system's accent, its name in medium weight; a card sets only its
+appearance's theme.
+
 ## The panel's window (app/ui/Panel.tsx)
 
 The panel lives in one transparent popup window, as large as the panel grows (a note open) plus room for its shadow,
@@ -345,8 +373,7 @@ highlighter's fill, which reads clearly on it. Its words take the theme's `selec
 `selected-agent` (and on today's card `selected-late`): each is the palette's `accent-ink`, `glass-muted`, `agent-ink`
 or `late`, and a palette names a deeper shade (a lighter one in dark) only where its own reads below WCAG AA (4.5:1) on
 the fill over its panel (`themeVars` in app/ui/themes.ts fills in the rest; app/tests/settings.test.tsx checks every
-theme). The sidebar's rows and the to-do view's do the same, and the theme cards in the settings draw the selected row
-so. The action panel and the reminder time picker, menus, keep a solid accent fill. Windows' bar and GNOME's neutral
+theme). The sidebar's rows and the to-do view's do the same. The action panel and the reminder time picker, menus, keep a solid accent fill. Windows' bar and GNOME's neutral
 fill are unchanged.
 
 Today's to-dos are a card at the top (not in the sidebar, where it is a row like the others): a faint accent wash

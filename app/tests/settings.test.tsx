@@ -3,7 +3,20 @@
 // in the app's storage (`jot.*`). Opened in Simplified Chinese with a 24-hour
 // clock, Jot's reference copy.
 import { expect, open, test } from "nsh/test";
-import { drawsSurface, swatch, themeFromStored, themeVars, THEMES, type ThemeName } from "../ui/themes";
+import {
+  applyAppearance,
+  applyTheme,
+  drawsSurface,
+  pairVars,
+  shownTheme,
+  solidTheme,
+  swatch,
+  themeFromStored,
+  themeVars,
+  THEMES,
+  tintedGlass,
+  type ThemeName,
+} from "../ui/themes";
 import { Notes } from "jot/native";
 import { defaultFolder } from "../store";
 import { AUTOMATION_URL, importFailure, progressText } from "../importing";
@@ -167,12 +180,12 @@ test("a theme recolors the panel, not the settings window, and is kept", async (
   await openSettings(app, "appearance");
   const settings = color(app, "外观");
 
-  await app.press("id:theme:gruvbox");
+  await app.press("id:theme:light:gruvbox");
   await app.waitUntil(() => app.storage()["jot.theme"] === "gruvbox");
   expect(color(app, "外观")).toBe(settings);
 
   // Back to the default.
-  await app.press("id:theme:default");
+  await app.press("id:theme:light:default");
   await app.waitUntil(() => app.storage()["jot.theme"] === "default");
   expect(color(app, "外观")).toBe(settings);
   app.dispose();
@@ -190,6 +203,9 @@ test("the settings offer Jot's themes in order: the default, those after VS Code
   await openSettings(app, "appearance");
   const shown = app.texts();
   for (const name of ["默认", "GitHub", "One", "Dracula", "Tokyo Night", "Catppuccin", "Gruvbox", "高对比"]) expect(shown).toContain(name);
+  // A group per appearance, each with every theme: the default's card, then the built-in ones.
+  for (const title of ["浅色模式", "深色模式", "配色方案", "内置"]) expect(shown).toContain(title);
+  for (const mode of ["light", "dark"]) for (const name of THEMES) expect(app.shows(`id:theme:${mode}:${name}`)).toBe(true);
   app.dispose();
 });
 
@@ -210,14 +226,23 @@ test("a retired theme stored by an earlier version shows as its successor, and i
     await app.waitFor("id:empty");
     expect(app.viewStyle("id:panel")?.backgroundColor).toBe(fill(shown));
     await app.waitUntil(() => app.storage()["jot.theme"] === shown);
+    // The dark appearance's, stored apart from now on, takes it too.
+    await app.waitUntil(() => app.storage()["jot.theme.dark"] === shown);
     app.dispose();
   }
 
-  // A name this version does not know (a later version's theme) shows as the default and stays stored.
+  // A retired dark theme too.
+  const dark = await openJot(folder("retired-dark"), { "jot.theme": "github", "jot.theme.dark": "dusk" });
+  await dark.waitFor("id:empty");
+  await dark.waitUntil(() => dark.storage()["jot.theme.dark"] === "dracula");
+  expect(dark.storage()["jot.theme"]).toBe("github");
+  dark.dispose();
+
+  // A name this version does not know (a later version's theme) shows as the default and stays stored, for both.
   const app = await openJot(folder("unknown-theme"), { "jot.theme": "solarized" });
   await app.waitFor("id:empty");
   expect(app.viewStyle("id:panel")?.backgroundColor).toBe(fill("default"));
-  await app.wait(300);
+  await app.waitUntil(() => app.storage()["jot.theme.dark"] === "solarized");
   expect(app.storage()["jot.theme"]).toBe("solarized");
   app.dispose();
 });
@@ -300,30 +325,184 @@ test("the selected row's words are the palette's own colours, a deeper shade onl
   expect(dracula["selected-ink"]).toBe(dracula["accent-ink"]);
 });
 
-test("each theme's card in the settings shows its colours in the appearance shown, and the panel takes its surface", async () => {
+/** The panel's surface in the half of theme `name` (headless runs draw it without native glass, so every theme's fill shows). */
+const fillOf = (name: ThemeName, dark: boolean) => (themeVars(name).cssVars[dark ? "dark" : "light"] as Record<string, string>)["glass-fill"];
+
+/** Whether the card of theme `name` in appearance `mode`'s group is the chosen one. */
+const chosen = (app: App, mode: string, name: string) => app.accessibility(`id:theme:${mode}:${name}`)?.checked === "true";
+
+test("each group's cards draw their appearance's half of each theme, whichever appearance is shown", async () => {
   const app = await openJot(folder("theme-card"));
   await app.waitFor("id:empty");
   await openSettings(app, "appearance");
-  const surface = (name: string) => app.viewStyle(`id:theme-card:${name}`)?.backgroundColor;
+  const surface = (mode: string, name: string) => app.viewStyle(`id:theme-card:${mode}:${name}`)?.backgroundColor;
+  const check = () => {
+    for (const name of THEMES) {
+      expect(surface("light", name)).toBe(`${swatch(name, false).surface}ff`);
+      expect(surface("dark", name)).toBe(`${swatch(name, true).surface}ff`);
+    }
+  };
+  check();
+  for (const mode of ["light", "dark"]) expect(new Set(THEMES.map((name) => surface(mode, name))).size).toBe(THEMES.length);
+  // Its dots: the palette, opaque.
+  for (const dark of [false, true]) {
+    for (const name of THEMES) for (const dot of swatch(name, dark).palette) expect(dot).toMatch(/^#[0-9a-f]{6}$/);
+  }
 
-  // Each card in its theme's light surface, every one its own; its selected row a light accent fill, as the list's.
-  for (const name of THEMES) expect(surface(name)).toBe(`${swatch(name, false).surface}ff`);
-  for (const name of THEMES) expect(app.viewStyle(`id:theme-card-selected:${name}`)?.backgroundColor).toBe(swatch(name, false).selected);
-  expect(new Set(THEMES.map(surface)).size).toBe(THEMES.length);
-
-  // Dark: the cards follow.
   await app.press("id:settings-appearance:dark");
-  await app.waitUntil(() => surface("gruvbox") === `${swatch("gruvbox", true).surface}ff`);
-  for (const name of THEMES) expect(surface(name)).toBe(`${swatch(name, true).surface}ff`);
-  await app.press("id:theme:gruvbox");
-  await app.waitUntil(() => app.storage()["jot.theme"] === "gruvbox");
+  await app.waitUntil(() => app.storage()["jot.appearance"] === "dark");
+  check();
+  app.dispose();
+});
+
+test("light and dark each keep a theme of their own, and the panel shows the one of the appearance shown", async () => {
+  const app = await openJot(folder("theme-pair"), { "jot.appearance": "light" });
+  await app.waitFor("id:empty");
+  await openSettings(app, "appearance");
+  expect(chosen(app, "light", "default")).toBe(true);
+  expect(chosen(app, "dark", "default")).toBe(true);
+
+  // A card sets its appearance's theme alone.
+  await app.press("id:theme:light:github");
+  await app.waitUntil(() => app.storage()["jot.theme"] === "github");
+  expect(chosen(app, "light", "github")).toBe(true);
+  expect(chosen(app, "dark", "default")).toBe(true);
+  await app.press("id:theme:dark:dracula");
+  await app.waitUntil(() => app.storage()["jot.theme.dark"] === "dracula");
+  expect(app.storage()["jot.theme"]).toBe("github");
+  expect(chosen(app, "light", "github")).toBe(true);
+  expect(chosen(app, "dark", "dracula")).toBe(true);
+
   app.dispose();
 
-  // The panel then shows in the theme's own surface.
-  const kept = await openJot(folder("theme-surface"), { "jot.theme": "gruvbox", "jot.appearance": "dark" });
-  await kept.waitFor("id:empty");
-  expect(kept.viewStyle("id:panel")?.backgroundColor).toBe("#1d2021f0");
-  kept.dispose();
+  // Both are kept, and the panel shows GitHub's light half in light, Dracula's dark half in dark: as the system's
+  // appearance changes too.
+  const stored = { "jot.theme": "github", "jot.theme.dark": "dracula" };
+  for (const [look, fill] of [["light", fillOf("github", false)], ["dark", fillOf("dracula", true)]] as const) {
+    const kept = await openJot(folder(`theme-pair-${look}`), { ...stored, "jot.appearance": look });
+    await kept.waitFor("id:empty");
+    expect(kept.viewStyle("id:panel")?.backgroundColor).toBe(fill);
+    kept.dispose();
+  }
+  const system = await openJot(folder("theme-pair-system"), stored);
+  await system.waitFor("id:empty");
+  await system.setColorScheme("dark");
+  await system.waitUntil(() => system.viewStyle("id:panel")?.backgroundColor === fillOf("dracula", true));
+  await system.setColorScheme("light");
+  await system.waitUntil(() => system.viewStyle("id:panel")?.backgroundColor === fillOf("github", false));
+  system.dispose();
+});
+
+test("the theme applied takes its light half from the light theme and its dark half from the dark one", () => {
+  const pair = pairVars({ light: "gruvbox", dark: "tokyo" }).cssVars;
+  expect(pair.light).toEqual(themeVars("gruvbox").cssVars.light);
+  expect(pair.dark).toEqual(themeVars("tokyo").cssVars.dark);
+  const same = pairVars({ light: "one", dark: "one" }).cssVars;
+  expect(same.light).toEqual(themeVars("one").cssVars.light);
+  expect(same.dark).toEqual(themeVars("one").cssVars.dark);
+});
+
+test("one theme stored by an earlier version becomes both appearances' theme, and stays the dark one when the light one changes", async () => {
+  const app = await openJot(folder("theme-migrate"), { "jot.theme": "gruvbox", "jot.appearance": "dark" });
+  await app.waitFor("id:empty");
+  expect(app.viewStyle("id:panel")?.backgroundColor).toBe(fillOf("gruvbox", true));
+  await app.waitUntil(() => app.storage()["jot.theme.dark"] === "gruvbox");
+  await openSettings(app, "appearance");
+  expect(chosen(app, "light", "gruvbox")).toBe(true);
+  expect(chosen(app, "dark", "gruvbox")).toBe(true);
+
+  await app.press("id:theme:light:one");
+  await app.waitUntil(() => app.storage()["jot.theme"] === "one");
+  expect(app.storage()["jot.theme.dark"]).toBe("gruvbox");
+  app.dispose();
+
+  const again = await openJot(folder("theme-migrate-again"), { "jot.theme": "one", "jot.theme.dark": "gruvbox", "jot.appearance": "dark" });
+  await again.waitFor("id:empty");
+  expect(again.viewStyle("id:panel")?.backgroundColor).toBe(fillOf("gruvbox", true));
+  again.dispose();
+});
+
+test("the group of the appearance shown is marked active, and the mark follows the appearance", async () => {
+  const app = await openJot(folder("theme-active"), { "jot.appearance": "light" });
+  await openSettings(app, "appearance");
+  expect(app.shows("id:settings-theme-active:light")).toBe(true);
+  expect(app.shows("id:settings-theme-active:dark")).toBe(false);
+  expect(app.texts()).toContain("— 使用中");
+
+  await app.press("id:settings-appearance:dark");
+  await app.waitFor("id:settings-theme-active:dark");
+  expect(app.shows("id:settings-theme-active:light")).toBe(false);
+
+  // Following the system: the system's appearance decides.
+  await app.press("id:settings-appearance:system");
+  await app.setColorScheme("light");
+  await app.waitFor("id:settings-theme-active:light");
+  await app.setColorScheme("dark");
+  await app.waitFor("id:settings-theme-active:dark");
+  expect(app.shows("id:settings-theme-active:light")).toBe(false);
+  app.dispose();
+});
+
+test("the material follows the theme of the appearance shown: solid for high contrast, tinted glass for the other", () => {
+  applyTheme({ light: "contrast", dark: "github" }, { animate: false });
+  applyAppearance("light", { animate: false });
+  expect(shownTheme()).toBe("contrast");
+  expect(solidTheme()).toBe(true);
+  expect(tintedGlass()).toBe(false);
+  applyAppearance("dark", { animate: false });
+  expect(shownTheme()).toBe("github");
+  expect(solidTheme()).toBe(false);
+  expect(tintedGlass()).toBe(true);
+  applyTheme({ light: "contrast", dark: "default" }, { animate: false });
+  expect(tintedGlass()).toBe(false);
+  expect(drawsSurface(shownTheme(), true)).toBe(false);
+  applyAppearance("light", { animate: false });
+  expect(drawsSurface(shownTheme(), true)).toBe(true);
+});
+
+test("the row of built-in themes opens scrolled to the chosen one, a whole card at its left edge", async () => {
+  const BUILT_IN = THEMES.filter((name) => name !== "default");
+  // In each row, the cards it shows whole: none is cut at the left edge, and the chosen one is among them.
+  const check = async (stored: Record<string, string>, mode: string, chosen: ThemeName, whole: readonly ThemeName[]) => {
+    const app = await openJot(folder(`theme-scroll-${mode}-${chosen}`), stored);
+    await openSettings(app, "appearance");
+    await app.waitFor(`id:theme:${mode}:${chosen}`);
+    const row = app.layout(`id:settings-theme-row:${mode}`)!;
+    for (const name of BUILT_IN) {
+      const card = app.layout(`id:theme-card:${mode}:${name}`)!;
+      // Wholly past the left edge, or starting at or after it: never a sliver.
+      if (card.x + card.width > row.x + 0.5) expect(card.x).toBeGreaterThan(row.x - 0.5);
+      expect(card.clipped).toBe(!whole.includes(name));
+    }
+    expect(whole).toContain(chosen);
+    app.dispose();
+  };
+  await check({ "jot.theme.dark": "contrast" }, "dark", "contrast", ["catppuccin", "gruvbox", "contrast"]);
+  await check({ "jot.theme": "gruvbox" }, "light", "gruvbox", ["tokyo", "catppuccin", "gruvbox"]);
+  await check({ "jot.theme": "tokyo" }, "light", "tokyo", ["one", "dracula", "tokyo"]);
+  await check({ "jot.theme": "dracula" }, "light", "dracula", ["github", "one", "dracula"]);
+});
+
+test("a new user's dark theme stays the default when only the light one is chosen", async () => {
+  const app = await openJot(folder("theme-fresh"), { "jot.appearance": "light" });
+  await app.waitFor("id:empty");
+  await app.waitUntil(() => app.storage()["jot.theme.dark"] === "default");
+  expect(app.storage()["jot.theme"]).toBeUndefined();
+  await openSettings(app, "appearance");
+  await app.press("id:theme:light:gruvbox");
+  await app.waitUntil(() => app.storage()["jot.theme"] === "gruvbox");
+  const stored = { "jot.theme": app.storage()["jot.theme"], "jot.theme.dark": app.storage()["jot.theme.dark"] };
+  app.dispose();
+
+  // Opened again with the themes stored, in dark: the default's dark half, not Gruvbox's.
+  const again = await openJot(folder("theme-fresh-again"), { ...stored, "jot.appearance": "dark" });
+  await again.waitFor("id:empty");
+  expect(again.viewStyle("id:panel")?.backgroundColor).toBe(fillOf("default", true));
+  expect(again.storage()["jot.theme.dark"]).toBe("default");
+  await openSettings(again, "appearance");
+  expect(chosen(again, "dark", "default")).toBe(true);
+  expect(chosen(again, "light", "gruvbox")).toBe(true);
+  again.dispose();
 });
 
 test("About credits the themes the colours come from", async () => {

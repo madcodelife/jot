@@ -258,9 +258,14 @@ settings:
     system: 跟隨系統
     light: 淺色
     dark: 深色
+    scheme: 配色方案
   theme:
-    label: 面板主題
-    footnote: 主題只會改變面板的顏色。
+    light: 淺色模式
+    dark: 深色模式
+    active: 使用中
+    default: 預設
+    builtin: 內建
+    footnote: 主題只會改變面板的顏色。淺色與深色模式各自使用自己的主題。
     selected: 已選
   reminders:
     notifications: 桌面通知

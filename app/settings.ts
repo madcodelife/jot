@@ -1,13 +1,13 @@
 // Jot's settings: each a signal, kept in NSH's Storage under its own key
 // (`jot.*`), and applied the moment it changes: the language (`setLocale`),
-// the appearance and the theme, the reminders' channels and their default
+// the appearance and the themes (one for light, one for dark), the reminders' channels and their default
 // time, dictation's hold key and language, Jot's sound effects, and the
 // shortcut that captures the selection of any app. The notes folder is the store's (`jot.dir`, `app/store.ts`).
 // Whether AI apps may move notes to the Trash and rewrite them lives in a file `jot-mcp` reads too (`AiAccess`).
 import { batch, signal, Storage, untracked } from "nsh";
 import { setLocale } from "nsh/i18n";
 import { AiAccess } from "jot/native";
-import { applyAppearance, applyTheme, RETIRED, themeFromStored, type Appearance, type ThemeName } from "./ui/themes";
+import { applyAppearance, applyTheme, RETIRED, themeFromStored, type Appearance, type Mode, type ThemeName } from "./ui/themes";
 import { LANGUAGES, shownLanguage, type Language } from "./i18n";
 
 /** "system": the user's language; otherwise one of Jot's. */
@@ -17,7 +17,10 @@ export type LanguageChoice = "system" | Language;
 export const KEYS = {
   language: "jot.language",
   appearance: "jot.appearance",
+  /** The light appearance's theme (the one theme earlier versions kept). */
   theme: "jot.theme",
+  /** The dark appearance's theme; absent, it is the stored `jot.theme`. */
+  darkTheme: "jot.theme.dark",
   notifications: "jot.notifications",
   island: "jot.island",
   defaultTime: "jot.defaultTime",
@@ -31,8 +34,8 @@ export const KEYS = {
 export const language = signal<LanguageChoice>("system");
 /** Light, dark, or the system's. */
 export const appearance = signal<Appearance>("system");
-/** The palette. */
-export const theme = signal<ThemeName>("default");
+/** The theme of each appearance: `light` in light, `dark` in dark. */
+export const themes = { light: signal<ThemeName>("default"), dark: signal<ThemeName>("default") } as const;
 /** Due to-dos show a system notification. */
 export const notificationsOn = signal(true);
 /** Due to-dos and Claude's notes show at the notch (macOS). */
@@ -73,10 +76,11 @@ const flag = (v: string | null, fallback: boolean) => (v === null ? fallback : v
 
 /** Reads the stored settings and applies them, before the app shows anything. */
 export async function loadSettings() {
-  const [lang, look, palette, notify, island, time, hold, speech, effects, capture] = await Promise.all([
+  const [lang, look, palette, darkPalette, notify, island, time, hold, speech, effects, capture] = await Promise.all([
     Storage.getItem(KEYS.language),
     Storage.getItem(KEYS.appearance),
     Storage.getItem(KEYS.theme),
+    Storage.getItem(KEYS.darkTheme),
     Storage.getItem(KEYS.notifications),
     Storage.getItem(KEYS.island),
     Storage.getItem(KEYS.defaultTime),
@@ -88,7 +92,8 @@ export async function loadSettings() {
   batch(() => {
     if (isLanguage(lang)) language.set(lang);
     if (isAppearance(look)) appearance.set(look);
-    theme.set(themeFromStored(palette));
+    themes.light.set(themeFromStored(palette));
+    themes.dark.set(themeFromStored(darkPalette ?? palette));
     notificationsOn.set(flag(notify, true));
     islandOn.set(flag(island, true));
     if (isTime(time)) defaultTime.set(time);
@@ -100,11 +105,18 @@ export async function loadSettings() {
   });
   applyLanguage(untracked(language));
   applyAppearance(untracked(appearance), { animate: false });
-  applyTheme(untracked(theme), { animate: false });
+  applyTheme(currentThemes(), { animate: false });
   // A retired theme is stored as its successor from now on. A name Jot does not know (a later version's theme)
   // shows as the default but stays stored, so that version still finds it.
-  if (palette !== null && Object.prototype.hasOwnProperty.call(RETIRED, palette)) void Storage.setItem(KEYS.theme, untracked(theme));
+  const kept = (stored: string) => (Object.prototype.hasOwnProperty.call(RETIRED, stored) ? RETIRED[stored] : stored);
+  if (palette !== null && kept(palette) !== palette) void Storage.setItem(KEYS.theme, kept(palette));
+  // The dark theme is always stored, apart from the light one, so a change of the light one never moves it: an
+  // earlier version's one theme carries over to both appearances, and with none stored it is the default.
+  const dark = darkPalette ?? palette ?? "default";
+  if (darkPalette === null || kept(dark) !== dark) void Storage.setItem(KEYS.darkTheme, kept(dark));
 }
+
+const currentThemes = () => ({ light: untracked(themes.light), dark: untracked(themes.dark) });
 
 function applyLanguage(choice: LanguageChoice) {
   setLocale(choice === "system" ? null : choice);
@@ -137,10 +149,11 @@ export function setAppearance(value: Appearance) {
   void Storage.setItem(KEYS.appearance, value);
 }
 
-export function setThemeName(value: ThemeName) {
-  theme.set(value);
-  applyTheme(value);
-  void Storage.setItem(KEYS.theme, value);
+/** Shows theme `value` in appearance `mode` from now on; the other appearance keeps its own. */
+export function setThemeName(mode: Mode, value: ThemeName) {
+  themes[mode].set(value);
+  applyTheme(currentThemes());
+  void Storage.setItem(mode === "light" ? KEYS.theme : KEYS.darkTheme, value);
 }
 
 export function setNotifications(on: boolean) {
