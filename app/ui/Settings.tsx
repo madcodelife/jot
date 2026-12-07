@@ -894,7 +894,7 @@ function ThemeGroup(props: { mode: Mode }) {
           {/* The plate's room under the names is the row's own, so its scroll bar shows there, under them. */}
           <View style={{ gap: CAPTION_GAP, paddingBottom: CARD.under }}>
             <Caption>{t("settings.theme.default")}</Caption>
-            <ThemeCard mode={props.mode} name="default" />
+            <ThemeCard mode={props.mode} name="default" unnamed />
           </View>
           <View style={{ paddingTop: CAPTION + CAPTION_GAP, marginHorizontal: CARD.divider }}>
             <View class={`bg-sys-line ${fade()}`} style={{ width: 0.5, height: CARD.height + 6 }} />
@@ -925,9 +925,10 @@ function ThemeGroup(props: { mode: Mode }) {
 /**
  * A theme as a card in its colours for appearance `mode`: its surface, "Aa" in its text colour, a chip of a note's
  * paper with a to-do box in the accent's ink beside a bar of the accent, and its palette as a row of overlapping dots.
- * Ringed in the system's accent when chosen, its name under it.
+ * Ringed in the system's accent when chosen, its name under it; `unnamed` (the default's, which its caption names
+ * already) shows none.
  */
-function ThemeCard(props: { mode: Mode; name: ThemeName }) {
+function ThemeCard(props: { mode: Mode; name: ThemeName; unnamed?: boolean }) {
   const c = () => swatch(props.name, props.mode === "dark");
   const chosen = () => themes[props.mode]() === props.name;
   return (
@@ -984,9 +985,11 @@ function ThemeCard(props: { mode: Mode; name: ThemeName }) {
           </View>
         </View>
       </View>
-      <Text class={chosen() ? "font-medium text-sys-fg" : "text-sys-muted"} style={{ fontSize: 11, numberOfLines: 1 }}>
-        {t(`theme.${props.name}`)}
-      </Text>
+      <If when={!props.unnamed}>
+        <Text class={chosen() ? "font-medium text-sys-fg" : "text-sys-muted"} style={{ fontSize: 11, numberOfLines: 1 }}>
+          {t(`theme.${props.name}`)}
+        </Text>
+      </If>
     </Radio>
   );
 }

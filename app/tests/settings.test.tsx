@@ -205,6 +205,8 @@ test("the settings offer Jot's themes in order: the default, those after VS Code
   for (const name of ["默认", "GitHub", "One", "Dracula", "Tokyo Night", "Catppuccin", "Gruvbox", "高对比"]) expect(shown).toContain(name);
   // A group per appearance, each with every theme: the default's card, then the built-in ones.
   for (const title of ["浅色模式", "深色模式", "配色方案", "内置"]) expect(shown).toContain(title);
+  // The default's card has no name under it: its caption names it, once per group.
+  expect(shown.filter((text) => text === "默认").length).toBe(2);
   for (const mode of ["light", "dark"]) for (const name of THEMES) expect(app.shows(`id:theme:${mode}:${name}`)).toBe(true);
   app.dispose();
 });

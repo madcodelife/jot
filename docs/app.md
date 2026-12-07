@@ -336,7 +336,7 @@ Settings → Appearance, after macOS's own: a group with a caption ("Color schem
 thumbnail of a coloured wallpaper with a small Jot panel on it, light or dark (the automatic one split across, light
 to the upper left), ringed in the system's accent when chosen. Under it a group per appearance, "Light Mode" and "Dark
 Mode", the one shown marked "— Active". In each, under the captions "Default" and "Built-in", the default theme's
-card, a hairline, then the other themes in a row that scrolls sideways card by card (a whole card at its left edge,
+card (unnamed: its caption names it), a hairline, then the other themes in a row that scrolls sideways card by card (a whole card at its left edge,
 never a sliver) and opens on the fewest steps that show the chosen card whole. A card
 draws its appearance's half of its theme whichever appearance is shown: the panel's surface (`swatch().surface`), "Aa"
 in its text color, a chip of a note's paper with a to-do box in the accent's ink beside a bar of the accent, and a row
