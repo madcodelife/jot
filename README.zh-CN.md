@@ -63,8 +63,8 @@ curl -fsSL https://madcodelife.github.io/jot/install.sh | sh
 - **连接 AI 应用**：设置 → AI 应用，每个点一下。然后就可以对它们说「把这个命令记到 Jot」「提醒我周五交周报」
   「我今天有什么要做的」。
 
-深浅色外观，浮窗主题有默认的 macOS 系统蓝、GitHub、One、Dracula、Tokyo Night、Catppuccin、Gruvbox 和高对比。界面支持
-简体中文、繁体中文、英文和日文。
+深浅色外观各选各的浮窗主题（比如浅色用 GitHub、深色用 Dracula），有默认的 macOS 系统蓝、GitHub、One、Dracula、Tokyo
+Night、Catppuccin、Gruvbox 和高对比。界面支持简体中文、繁体中文、英文和日文。
 
 ## 你的笔记
 

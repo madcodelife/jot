@@ -71,8 +71,9 @@ notarized by Apple, so run `xattr -dr com.apple.quarantine /Applications/Jot.app
 - **Connect your AI apps**: Settings → AI Apps, one click each. Then ask them things like "jot this command down",
   "remind me to send the weekly report on Friday" or "what's on my list today?".
 
-Light and dark, with Jot's default in macOS system blue, GitHub, One, Dracula, Tokyo Night, Catppuccin, Gruvbox and
-High Contrast themes. In English, Simplified and Traditional Chinese and Japanese.
+Light and dark, each with a theme of its own: Jot's default in macOS system blue, GitHub, One, Dracula, Tokyo Night,
+Catppuccin, Gruvbox or High Contrast (say, GitHub when light and Dracula when dark). In English, Simplified and
+Traditional Chinese and Japanese.
 
 ## Your notes
 
