@@ -1,0 +1,69 @@
+:root {
+  color-scheme: light dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* The brand (design/logo/loop/README.md): indigo #2B2F8F, night #15162B, lilac #9EA2FF; paper tinted toward indigo. */
+  --color-paper: oklch(97.6% 0.006 280); --color-paper-2: oklch(94.6% 0.011 280); --color-paper-3: oklch(91.4% 0.016 280);
+  --color-ink: oklch(21.1% 0.041 280); --color-ink-2: oklch(36% 0.035 280); --color-muted: oklch(47% 0.03 280);
+  --color-rule: oklch(87% 0.016 280);
+  --color-accent: oklch(36.9% 0.155 274); --color-accent-ink: oklch(98.5% 0.006 280); --color-focus: oklch(41% 0.2 274);
+  --color-accent-hover: oklch(31% 0.14 274);
+  /* The indigo field: the hero's desk and the close. Ink on it swaps to the light pair. */
+  --color-field: oklch(36.9% 0.155 274); --color-field-2: oklch(42% 0.15 274);
+  --color-on-field: oklch(98.5% 0.006 280); --color-on-field-2: oklch(86% 0.05 280);
+  --color-on-field-btn: oklch(98.5% 0.006 280); --color-on-field-btn-ink: oklch(30% 0.14 274); --color-on-field-btn-hover: oklch(92% 0.03 280);
+  /* What an AI app wrote: the app's own agent orange. */
+  --color-agent: oklch(51.8% 0.137 44);
+  --logo-sym: oklch(36.9% 0.155 274); --logo-word: oklch(21.1% 0.041 280);
+  /* The ⌥ keys. */
+  --key-top: oklch(99.4% 0.002 280); --key-bot: oklch(93.6% 0.01 280); --key-edge: oklch(80% 0.02 280);
+  --key-depth: oklch(76% 0.03 280); --key-fg: oklch(29% 0.025 280); --key-cast: oklch(18% 0.08 274 / 0.45); --key-sheen: oklch(100% 0 0 / 0.5);
+  /* The reminder island is the notch's black, the cursors' outline white. */
+  --color-island: oklch(12% 0.006 280); --color-on-island: oklch(98.5% 0.004 280); --color-on-island-2: oklch(76% 0.01 280);
+  --color-island-btn: oklch(28% 0.01 280); --color-island-btn-hover: oklch(34% 0.012 280);
+  --color-cursor-edge: oklch(99% 0.003 280);
+  --shadow-panel: 0 24px 64px -24px oklch(12% 0.08 274 / 0.55);
+  --shadow-island: 0 16px 40px -12px oklch(8% 0.02 280 / 0.5);
+  --shadow-cursor: 0 4px 12px -4px oklch(8% 0.02 280 / 0.35);
+
+  --font-display: "New York", ui-serif, "Iowan Old Style", "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", "Segoe UI", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius-card: 20px; --radius-well: 28px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.022em; --display-weight: 400;
+}
+
+/* Traditional Chinese and Japanese take their own glyphs before the Simplified ones. */
+[data-lang="zh-Hant"] {
+  --font-display: "New York", ui-serif, "Iowan Old Style", "Songti TC", "Noto Serif TC", "Source Han Serif TC", Georgia, serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Helvetica Neue", "Segoe UI", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
+}
+[data-lang="ja"] {
+  --font-display: "New York", ui-serif, "Iowan Old Style", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", "Segoe UI", "Yu Gothic", Meiryo, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Dark: lilac on night, as the brand pairs them; the field stays indigo, a step deeper. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: oklch(16% 0.014 280); --color-paper-2: oklch(19.5% 0.016 280); --color-paper-3: oklch(23% 0.018 280);
+    --color-ink: oklch(95% 0.008 280); --color-ink-2: oklch(84% 0.014 280); --color-muted: oklch(72% 0.02 280);
+    --color-rule: oklch(30% 0.02 280);
+    --color-accent: oklch(74.7% 0.133 281); --color-accent-ink: oklch(19% 0.04 280); --color-focus: oklch(78% 0.15 281);
+    --color-accent-hover: oklch(80% 0.11 281);
+    --color-field: oklch(30% 0.13 274); --color-field-2: oklch(35% 0.13 274);
+    --color-on-field-btn-ink: oklch(27% 0.12 274);
+    --color-agent: oklch(82.5% 0.11 51);
+    --logo-sym: oklch(74.7% 0.133 281); --logo-word: oklch(96% 0.006 280);
+    --key-top: oklch(30% 0.02 280); --key-bot: oklch(24% 0.02 280); --key-edge: oklch(40% 0.02 280);
+    --key-depth: oklch(13% 0.03 280); --key-fg: oklch(92% 0.01 280); --key-cast: oklch(6% 0.04 274 / 0.6); --key-sheen: oklch(100% 0 0 / 0.08);
+  }
+}
