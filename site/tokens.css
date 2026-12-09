@@ -10,27 +10,27 @@
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
-  /* The brand (design/logo/loop/README.md): indigo #2B2F8F, night #15162B, lilac #9EA2FF; paper tinted toward indigo. */
-  --color-paper: oklch(97.6% 0.006 280); --color-paper-2: oklch(94.6% 0.011 280); --color-paper-3: oklch(91.4% 0.016 280);
-  --color-ink: oklch(21.1% 0.041 280); --color-ink-2: oklch(36% 0.035 280); --color-muted: oklch(47% 0.03 280);
-  --color-rule: oklch(87% 0.016 280);
-  --color-accent: oklch(36.9% 0.155 274); --color-accent-ink: oklch(98.5% 0.006 280); --color-focus: oklch(41% 0.2 274);
-  --color-accent-hover: oklch(31% 0.14 274);
-  /* The indigo field: the hero's desk and the close. Ink on it swaps to the light pair. */
-  --color-field: oklch(36.9% 0.155 274); --color-field-2: oklch(42% 0.15 274);
-  --color-on-field: oklch(98.5% 0.006 280); --color-on-field-2: oklch(86% 0.05 280);
-  --color-on-field-btn: oklch(98.5% 0.006 280); --color-on-field-btn-ink: oklch(30% 0.14 274); --color-on-field-btn-hover: oklch(92% 0.03 280);
+  /* The old page's colours: macOS system blue on a cool grey page, white cards; the logo keeps the brand's inks. */
+  --color-paper: #f5f5f8; --color-paper-2: #ebebf1; --color-paper-3: #e2e3eb; --color-card: #ffffff;
+  --color-ink: #121327; --color-ink-2: #464960; --color-muted: #5a5d72;
+  --color-rule: #dcdde5;
+  /* Filled buttons: Apple's button blue, deep enough for white text; text in blue uses the deeper ink. */
+  --color-accent: #0071e3; --color-accent-hover: #0077ed; --color-accent-ink: #ffffff;
+  --color-accent-text: #0066cc; --color-accent-soft: rgba(0, 122, 255, 0.13); --color-focus: #007aff;
   /* What an AI app wrote: the app's own agent orange. */
-  --color-agent: oklch(51.8% 0.137 44);
-  --logo-sym: oklch(36.9% 0.155 274); --logo-word: oklch(21.1% 0.041 280);
+  --color-agent: #a64818;
+  /* The logo's inks (design/logo/loop/README.md): indigo and night, lilac and white on dark. */
+  --logo-sym: #2b2f8f; --logo-word: #15162b;
   /* The ⌥ keys. */
-  --key-top: oklch(99.4% 0.002 280); --key-bot: oklch(93.6% 0.01 280); --key-edge: oklch(80% 0.02 280);
-  --key-depth: oklch(76% 0.03 280); --key-fg: oklch(29% 0.025 280); --key-cast: oklch(18% 0.08 274 / 0.45); --key-sheen: oklch(100% 0 0 / 0.5);
-  /* The reminder island is the notch's black, the cursors' outline white. */
-  --color-island: oklch(12% 0.006 280); --color-on-island: oklch(98.5% 0.004 280); --color-on-island-2: oklch(76% 0.01 280);
-  --color-island-btn: oklch(28% 0.01 280); --color-island-btn-hover: oklch(34% 0.012 280);
-  --color-cursor-edge: oklch(99% 0.003 280);
-  /* The hero's desk: the old page's wallpaper, the light that the panel's glass refracts. */
+  --key-top: #fdfdfe; --key-bot: #e9eaf1; --key-edge: rgba(18, 19, 39, 0.1);
+  --key-depth: #cfd1dd; --key-fg: #2a2c3c; --key-cast: rgba(20, 20, 60, 0.35); --key-sheen: rgba(255, 255, 255, 0.5);
+  /* The reminder island is the notch's black; its bell, the app's rainbow; the cursors' outline white. */
+  --color-island: #050507; --color-on-island: #ffffff; --color-on-island-2: rgba(255, 255, 255, 0.58);
+  --color-island-btn: rgba(255, 255, 255, 0.14); --color-island-btn-hover: rgba(255, 255, 255, 0.22);
+  --bell: conic-gradient(from 200deg, #ff9f43, #ff5e8a, #b07cff, #4fa8ff, #ffcf5c, #ff9f43);
+  --bell-fg: #ffffff; --bell-glyph-shadow: rgba(0, 0, 0, 0.3);
+  --color-cursor-edge: #ffffff;
+  /* The wallpaper behind the panel, the AI demo and the themes tile: the light the panel's glass refracts. */
   --wall:
     radial-gradient(60% 70% at 8% 0%, #a9cbff 0%, transparent 60%),
     radial-gradient(50% 60% at 62% 18%, #d3e6ff 0%, transparent 62%),
@@ -38,10 +38,11 @@
     radial-gradient(50% 60% at 0% 100%, #d9e4ff 0%, transparent 60%),
     #e7eef9;
   --wall-light: rgba(255, 255, 255, 0.35);
-  --wall-fg: oklch(21.1% 0.041 280); --wall-fg-2: oklch(34% 0.04 280);
-  --shadow-panel: 0 24px 64px -24px oklch(12% 0.08 274 / 0.55);
-  --shadow-island: 0 16px 40px -12px oklch(8% 0.02 280 / 0.5);
-  --shadow-cursor: 0 4px 12px -4px oklch(8% 0.02 280 / 0.35);
+  --wall-fg: #121327; --wall-fg-2: #3b3e55;
+  --shadow: 0 1px 2px rgba(30, 32, 80, 0.06), 0 12px 32px -12px rgba(30, 32, 80, 0.18);
+  --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 8px 20px -10px rgba(0, 90, 200, 0.6);
+  --shadow-island: 0 18px 40px -12px rgba(0, 0, 0, 0.5);
+  --shadow-cursor: 0 4px 12px -4px rgba(0, 0, 0, 0.35);
 
   --font-display: "New York", ui-serif, "Iowan Old Style", "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", "Segoe UI", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
@@ -60,26 +61,24 @@
   --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", "Segoe UI", "Yu Gothic", Meiryo, ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Dark: lilac on night, as the brand pairs them; the field stays indigo, a step deeper. */
+/* Dark: the old page's near-black, the system blue a step lighter for text. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-paper: oklch(16% 0.014 280); --color-paper-2: oklch(19.5% 0.016 280); --color-paper-3: oklch(23% 0.018 280);
-    --color-ink: oklch(95% 0.008 280); --color-ink-2: oklch(84% 0.014 280); --color-muted: oklch(72% 0.02 280);
-    --color-rule: oklch(30% 0.02 280);
-    --color-accent: oklch(74.7% 0.133 281); --color-accent-ink: oklch(19% 0.04 280); --color-focus: oklch(78% 0.15 281);
-    --color-accent-hover: oklch(80% 0.11 281);
-    --color-field: oklch(30% 0.13 274); --color-field-2: oklch(35% 0.13 274);
-    --color-on-field-btn-ink: oklch(27% 0.12 274);
-    --color-agent: oklch(82.5% 0.11 51);
-    --logo-sym: oklch(74.7% 0.133 281); --logo-word: oklch(96% 0.006 280);
+    --color-paper: #0a0b0f; --color-paper-2: #111318; --color-paper-3: #1a1c23; --color-card: #14161c;
+    --color-ink: #ecedf5; --color-ink-2: #c3c6d3; --color-muted: #a0a4b4;
+    --color-rule: #24262e;
+    --color-accent-text: #4ea1ff; --color-accent-soft: rgba(10, 132, 255, 0.18); --color-focus: #0a84ff;
+    --color-agent: #ffb183;
+    --logo-sym: #9ea2ff; --logo-word: #f3f3f8;
+    --key-top: #2b2c38; --key-bot: #1e1f29; --key-edge: rgba(255, 255, 255, 0.09);
+    --key-depth: #0c0c13; --key-fg: #e3e4ee; --key-cast: rgba(0, 0, 0, 0.6); --key-sheen: rgba(255, 255, 255, 0.08);
     --wall:
       radial-gradient(60% 70% at 0% 0%, #1550b8 0%, transparent 62%),
       radial-gradient(50% 60% at 55% 30%, #0c2a6b 0%, transparent 62%),
       radial-gradient(60% 70% at 100% 100%, #0b5a7a 0%, transparent 62%),
       radial-gradient(40% 50% at 0% 100%, #102a66 0%, transparent 60%),
       #0b1530;
-    --wall-fg: oklch(96% 0.008 280); --wall-fg-2: oklch(84% 0.02 260);
-    --key-top: oklch(30% 0.02 280); --key-bot: oklch(24% 0.02 280); --key-edge: oklch(40% 0.02 280);
-    --key-depth: oklch(13% 0.03 280); --key-fg: oklch(92% 0.01 280); --key-cast: oklch(6% 0.04 274 / 0.6); --key-sheen: oklch(100% 0 0 / 0.08);
+    --wall-fg: #ecedf5; --wall-fg-2: #c8cbdb;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
   }
 }
