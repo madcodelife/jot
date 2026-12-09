@@ -1,6 +1,6 @@
 /* Hallmark · shape: Workbench · genre: editorial · theme: brand · redesign: full
  * paper: oklch(97.6% 0.006 280) · accent: oklch(36.9% 0.155 274) · display: New York · body: SF Pro · hero: Settled · nav: edge-aligned · footer: mast · signature: the panel, summoned by ⌥⌥ on the indigo desk
- * axes: light/roman-serif/chromatic-indigo · posture: committed (the indigo field on the hero's desk, the themes tile and the close) · contrast: pass · fold: pass · job: try · draw: 4120b4 · imagery: screenshots 2 (design/screenshots) · modes: light+dark · v2.0.0 */
+ * axes: light/roman-serif/chromatic-indigo · posture: committed (the indigo field on the hero's desk, the themes tile and the close) · contrast: pass · fold: pass · job: try · draw: 4120b4 · imagery: the panel built and working, no pictures · modes: light+dark · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: H, four demo tiles compete; the Markdown tile leads at seven columns and only the themes tile takes the field */
 /* Hallmark · hero-review: none (built with the page) · finish-review: subagent · 8 findings · 7 resolved (18 hold on hover and focus, panel centred on the desk, keys larger, tabs top-aligned, demo well fits its note, tile spacing, code wraps on phones) · 1 left as the owner's copy (the two closing heads) */
 /* Hallmark · open 30a · "⏰ 2026-12-01 21:00" in the Markdown tile is Jot's own due-time syntax shown as raw Markdown on hover, not an icon; left for the owner */
@@ -284,16 +284,8 @@ html:not([data-lang="en"]) :is(h1, h2) { letter-spacing: 0; line-height: 1.16; }
 .acur.is-click .ic { animation: press 0.3s var(--ease-out); }
 @keyframes press { 50% { transform: scale(0.82); } }
 
-/* The captures: the panel as it ships, light beside dark, each at its own pixel size. */
-.shots { padding-block: calc(var(--section-gap-s) - var(--space-xl)) 0; }
-.shots-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-columns); }
-.shot { margin: 0; }
-.shot-frame { aspect-ratio: 1282 / 1077; border-radius: var(--radius-card); }
-.shot-frame > img { outline: 1px solid color-mix(in oklab, var(--color-ink) 8%, transparent); outline-offset: -1px; border-radius: var(--radius-card); }
-.shot figcaption { margin-top: var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
-
 /* AI apps: the head split across the row, the asks as tabs, then what the app called and what it wrote. */
-.ai { padding-top: var(--section-gap); }
+.ai { padding-top: calc(var(--section-gap) - var(--space-xl)); }
 .head-split { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--gap-columns); align-items: end; }
 .head-split .body { justify-self: end; }
 .asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); margin-top: var(--space-2xl); }
@@ -536,7 +528,6 @@ html:not([data-lang="en"]) :is(h1, h2) { letter-spacing: 0; line-height: 1.16; }
 }
 @media (max-width: 40rem) {
   .nav-link span { display: none; }
-  .shots-grid { grid-template-columns: minmax(0, 1fr); }
   .stage { height: 600px; border-radius: var(--radius-card); }
   .key { width: 104px; height: 104px; border-radius: 17px; }
   .key-glyph { font-size: 22px; top: 11px; right: 13px; }
