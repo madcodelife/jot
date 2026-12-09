@@ -30,6 +30,15 @@
   --color-island: oklch(12% 0.006 280); --color-on-island: oklch(98.5% 0.004 280); --color-on-island-2: oklch(76% 0.01 280);
   --color-island-btn: oklch(28% 0.01 280); --color-island-btn-hover: oklch(34% 0.012 280);
   --color-cursor-edge: oklch(99% 0.003 280);
+  /* The hero's desk: the old page's wallpaper, the light that the panel's glass refracts. */
+  --wall:
+    radial-gradient(60% 70% at 8% 0%, #a9cbff 0%, transparent 60%),
+    radial-gradient(50% 60% at 62% 18%, #d3e6ff 0%, transparent 62%),
+    radial-gradient(60% 70% at 100% 100%, #bfeaff 0%, transparent 60%),
+    radial-gradient(50% 60% at 0% 100%, #d9e4ff 0%, transparent 60%),
+    #e7eef9;
+  --wall-light: rgba(255, 255, 255, 0.35);
+  --wall-fg: oklch(21.1% 0.041 280); --wall-fg-2: oklch(34% 0.04 280);
   --shadow-panel: 0 24px 64px -24px oklch(12% 0.08 274 / 0.55);
   --shadow-island: 0 16px 40px -12px oklch(8% 0.02 280 / 0.5);
   --shadow-cursor: 0 4px 12px -4px oklch(8% 0.02 280 / 0.35);
@@ -63,6 +72,13 @@
     --color-on-field-btn-ink: oklch(27% 0.12 274);
     --color-agent: oklch(82.5% 0.11 51);
     --logo-sym: oklch(74.7% 0.133 281); --logo-word: oklch(96% 0.006 280);
+    --wall:
+      radial-gradient(60% 70% at 0% 0%, #1550b8 0%, transparent 62%),
+      radial-gradient(50% 60% at 55% 30%, #0c2a6b 0%, transparent 62%),
+      radial-gradient(60% 70% at 100% 100%, #0b5a7a 0%, transparent 62%),
+      radial-gradient(40% 50% at 0% 100%, #102a66 0%, transparent 60%),
+      #0b1530;
+    --wall-fg: oklch(96% 0.008 280); --wall-fg-2: oklch(84% 0.02 260);
     --key-top: oklch(30% 0.02 280); --key-bot: oklch(24% 0.02 280); --key-edge: oklch(40% 0.02 280);
     --key-depth: oklch(13% 0.03 280); --key-fg: oklch(92% 0.01 280); --key-cast: oklch(6% 0.04 274 / 0.6); --key-sheen: oklch(100% 0 0 / 0.08);
   }
