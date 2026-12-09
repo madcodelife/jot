@@ -31,7 +31,7 @@
   const lang = () => root.dataset.lang;
   const t = (...v) => v[LANGS.indexOf(lang())] ?? v[0];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const icon = (id, cls) => `<svg class="ic${cls ? " " + cls : ""}"><use href="#i-${id}"/></svg>`;
+  const icon = (id, cls) => `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   /* Language. */
@@ -57,12 +57,6 @@
   navSentinel.style.cssText = "position:absolute;top:0;height:1px;width:1px";
   document.body.prepend(navSentinel);
   new IntersectionObserver(([e]) => $(".nav").classList.toggle("is-scrolled", !e.isIntersecting)).observe(navSentinel);
-
-  /* Reveal on scroll. */
-  const revealer = new IntersectionObserver((entries) => {
-    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); revealer.unobserve(e.target); } });
-  }, { rootMargin: "0px 0px -8% 0px" });
-  $$(".reveal").forEach((el) => revealer.observe(el));
 
   /* Copy and toast. */
   const toastEl = $("#toast");
@@ -622,18 +616,31 @@
         if (animate) await wait(120);
       }
     }
-    if (askAuto && aiSeen) { clearTimeout(askTimer); askTimer = setTimeout(() => showAsk((askI + 1) % 3, true), ASK_MS); }
+    if (askAuto && aiSeen && !aiHeld) { clearTimeout(askTimer); askTimer = setTimeout(() => showAsk((askI + 1) % 3, true), ASK_MS); }
   }
   asksEl.addEventListener("click", (e) => {
     const b = e.target.closest(".ask"); if (!b) return;
     askAuto = false; clearTimeout(askTimer);
     showAsk(+b.dataset.i, true);
   });
+  // The asks take turns by themselves; pointing at or focusing the section holds the turn, a click stops it for good.
+  const aiEl = $("#ai");
+  let aiHeld = false;
+  function holdAsks(on) {
+    aiHeld = on;
+    aiEl.classList.toggle("is-paused", on);
+    clearTimeout(askTimer);
+    if (!on && askAuto && aiSeen) askTimer = setTimeout(() => showAsk((askI + 1) % 3, true), ASK_MS);
+  }
+  aiEl.addEventListener("pointerenter", () => holdAsks(true));
+  aiEl.addEventListener("pointerleave", () => holdAsks(false));
+  aiEl.addEventListener("focusin", () => holdAsks(true));
+  aiEl.addEventListener("focusout", (e) => { if (!aiEl.contains(e.relatedTarget)) holdAsks(false); });
   new IntersectionObserver(([e]) => {
     const was = aiSeen; aiSeen = e.isIntersecting;
     if (aiSeen && !was && askAuto) { clearTimeout(askTimer); showAsk(askI, true); }
     if (!aiSeen) clearTimeout(askTimer);
-  }, { threshold: 0.4 }).observe($("#ai"));
+  }, { threshold: 0.4 }).observe(aiEl);
   showAsk(0, false);
 
   /* Time phrases. */

@@ -50,7 +50,7 @@ not synced.
 | `scripts/native-fingerprint.sh` | The fingerprint of the native code, which an OTA package must match ([app.md](app.md#updates-appupdatests)). |
 | `scripts/demo-notes.sh` | Writes English example notes into a folder (default `~/Documents/Jot Demo`) for the README's screenshots. |
 | `scripts/screenshots.sh` | Takes the README's screenshots (`design/screenshots/light.png`, `dark.png`) with a `Jot.app` on those notes, its settings put back after; `scripts/screenshots/helper.swift` does what the shell cannot (the backdrop, typing, the capture). |
-| `site/` | The website at `https://madcodelife.github.io/jot/`: one static page (`index.html`, `style.css`, `main.js`, no build step) in the app's languages (English, Simplified and Traditional Chinese, Japanese), with a working copy of the panel; its colors are the app's themes. |
+| `site/` | The website at `https://madcodelife.github.io/jot/`: one static page (`index.html`, `style.css` over `tokens.css` and `base.css`, `main.js`, no build step) in the app's languages (English, Simplified and Traditional Chinese, Japanese), in the logo's indigo, with a working copy of the panel in the app's themes. |
 | `scripts/build-site.sh` | Puts the site together in `_site/`: `site/`, `install.sh`, and the icons and screenshot from `design/`. |
 | `assets/` | The app icon, the reminders' chime (`reminder.wav`, their notifications' sound) and the sounds of AI apps' writes the island says (`new.wav`, a new note; `done.wav`, a to-do completed). |
 | `docs/` | This page, the topic pages and the product definition. |

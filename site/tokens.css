@@ -1,0 +1,84 @@
+:root {
+  color-scheme: light dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* The old page's colours: macOS system blue on a cool grey page, white cards; the logo keeps the brand's inks. */
+  --color-paper: #f5f5f8; --color-paper-2: #ebebf1; --color-paper-3: #e2e3eb; --color-card: #ffffff;
+  --color-ink: #121327; --color-ink-2: #464960; --color-muted: #5a5d72;
+  --color-rule: #dcdde5;
+  /* Filled buttons: Apple's button blue, deep enough for white text; text in blue uses the deeper ink. */
+  --color-accent: #0071e3; --color-accent-hover: #0077ed; --color-accent-ink: #ffffff;
+  --color-accent-text: #0066cc; --color-accent-soft: rgba(0, 122, 255, 0.13); --color-focus: #007aff;
+  /* What an AI app wrote: the app's own agent orange. */
+  --color-agent: #a64818;
+  /* The logo's inks (design/logo/loop/README.md): indigo and night, lilac and white on dark. */
+  --logo-sym: #2b2f8f; --logo-word: #15162b;
+  /* The ⌥ keys. */
+  --key-top: #fdfdfe; --key-bot: #e9eaf1; --key-edge: rgba(18, 19, 39, 0.1);
+  --key-depth: #cfd1dd; --key-fg: #2a2c3c; --key-cast: rgba(20, 20, 60, 0.35); --key-sheen: rgba(255, 255, 255, 0.5);
+  /* The reminder island is the notch's black; its bell, the app's rainbow; the cursors' outline white. */
+  --color-island: #050507; --color-on-island: #ffffff; --color-on-island-2: rgba(255, 255, 255, 0.58);
+  --color-island-btn: rgba(255, 255, 255, 0.14); --color-island-btn-hover: rgba(255, 255, 255, 0.22);
+  --bell: conic-gradient(from 200deg, #ff9f43, #ff5e8a, #b07cff, #4fa8ff, #ffcf5c, #ff9f43);
+  --bell-fg: #ffffff; --bell-glyph-shadow: rgba(0, 0, 0, 0.3);
+  --color-cursor-edge: #ffffff;
+  /* The wallpaper behind the panel, the AI demo and the themes tile: the light the panel's glass refracts. */
+  --wall:
+    radial-gradient(60% 70% at 8% 0%, #a9cbff 0%, transparent 60%),
+    radial-gradient(50% 60% at 62% 18%, #d3e6ff 0%, transparent 62%),
+    radial-gradient(60% 70% at 100% 100%, #bfeaff 0%, transparent 60%),
+    radial-gradient(50% 60% at 0% 100%, #d9e4ff 0%, transparent 60%),
+    #e7eef9;
+  --wall-light: rgba(255, 255, 255, 0.35);
+  --wall-fg: #121327; --wall-fg-2: #3b3e55;
+  --shadow: 0 1px 2px rgba(30, 32, 80, 0.06), 0 12px 32px -12px rgba(30, 32, 80, 0.18);
+  --shadow-btn: 0 1px 0 rgba(255, 255, 255, 0.16) inset, 0 8px 20px -10px rgba(0, 90, 200, 0.6);
+  --shadow-island: 0 18px 40px -12px rgba(0, 0, 0, 0.5);
+  --shadow-cursor: 0 4px 12px -4px rgba(0, 0, 0, 0.35);
+
+  --font-display: "New York", ui-serif, "Iowan Old Style", "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", "Segoe UI", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-outlier: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius-card: 20px; --radius-well: 28px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
+  --tracking-display: -0.022em; --display-weight: 400;
+}
+
+/* Traditional Chinese and Japanese take their own glyphs before the Simplified ones. */
+[data-lang="zh-Hant"] {
+  --font-display: "New York", ui-serif, "Iowan Old Style", "Songti TC", "Noto Serif TC", "Source Han Serif TC", Georgia, serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Helvetica Neue", "Segoe UI", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif;
+}
+[data-lang="ja"] {
+  --font-display: "New York", ui-serif, "Iowan Old Style", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", "Segoe UI", "Yu Gothic", Meiryo, ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Dark: the old page's near-black, the system blue a step lighter for text. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-paper: #0a0b0f; --color-paper-2: #111318; --color-paper-3: #1a1c23; --color-card: #14161c;
+    --color-ink: #ecedf5; --color-ink-2: #c3c6d3; --color-muted: #a0a4b4;
+    --color-rule: #24262e;
+    --color-accent-text: #4ea1ff; --color-accent-soft: rgba(10, 132, 255, 0.18); --color-focus: #0a84ff;
+    --color-agent: #ffb183;
+    --logo-sym: #9ea2ff; --logo-word: #f3f3f8;
+    --key-top: #2b2c38; --key-bot: #1e1f29; --key-edge: rgba(255, 255, 255, 0.09);
+    --key-depth: #0c0c13; --key-fg: #e3e4ee; --key-cast: rgba(0, 0, 0, 0.6); --key-sheen: rgba(255, 255, 255, 0.08);
+    --wall:
+      radial-gradient(60% 70% at 0% 0%, #1550b8 0%, transparent 62%),
+      radial-gradient(50% 60% at 55% 30%, #0c2a6b 0%, transparent 62%),
+      radial-gradient(60% 70% at 100% 100%, #0b5a7a 0%, transparent 62%),
+      radial-gradient(40% 50% at 0% 100%, #102a66 0%, transparent 60%),
+      #0b1530;
+    --wall-fg: #ecedf5; --wall-fg-2: #c8cbdb;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
+  }
+}
