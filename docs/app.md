@@ -294,6 +294,14 @@ Neither NSH nor `jot/native` reads whether a Focus is on; it would take `INFocus
 Notifications entitlement and a permission prompt. Settings › General › Sound Effects does not touch it: that switch is
 for the sounds the app plays itself.
 
+**The permission to notify** (app/notify.ts, `askToNotify`). The system's prompt comes when a reminder needs it, at
+most once a run: as the user writes a reminder time in a note (app/ui/Paper.tsx: a time phrase turned into its `⏰`, or
+one picked), and, when the system was never asked, as a reminder comes due (App.tsx, `remind`), whose notifications
+show once the prompt is answered. The second is for the reminders that never pass through Jot's editor: one an AI
+app added through `jot-mcp` (`add_todo`, `reschedule_todo`), or one written in another editor or on another Mac; with
+only the first, a user who sets every reminder through an AI app would never be asked, and the system would drop
+every notification. Without the permission the island still shows the reminder.
+
 The chime is a glass struck lightly three times, E6, G♯6 and B6 rising 110 ms apart, each ringing about half a second;
 1.1 s in all, at −9 dBFS; mono 16-bit 22.05 kHz WAV, 48 KB. All of Jot's sounds share that voice: a sine
 frequency-modulated at 3.5 times its pitch (inharmonic, so it sounds like glass), the modulation dying within tens of
