@@ -51,3 +51,42 @@ test("a due to-do's notification plays Jot's chime, and the island nothing, nor 
   expect(played()).toEqual([]);
   app.dispose();
 }, 90000);
+
+// A reminder an AI app added (through jot-mcp) never passed through Jot's editor, which is where the permission to
+// notify used to be asked: with the system never asked, its notification would not show. It is asked as the reminder
+// comes due, and the notification shows once it is granted.
+test("a reminder written outside Jot asks for the permission as it comes due, then shows", async () => {
+  const dir = `/tmp/jot-test-ask-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  new Notes(dir).create("待办", `- [ ] 交周报 ⏰ ${nextMinute()}`);
+  let permission = "default";
+  const steps: string[] = [];
+  const app = await open("../App.tsx", {
+    platform: "macos",
+    width: 1200,
+    height: 800,
+    reducedMotion: true,
+    locale: "zh-CN",
+    storage: { "jot.dir": dir },
+    modules: {
+      "jot/native": { ...STAND_INS },
+      nsh: {
+        "Notifications.permission": async () => permission,
+        "Notifications.requestPermission": async () => {
+          steps.push("ask");
+          permission = "granted";
+          return permission;
+        },
+        "Notifications.show": async (options: Shown) => {
+          steps.push(`show:${options.title}`);
+          return permission === "granted";
+        },
+      },
+    },
+  });
+  await app.waitFor("id:search");
+  await app.waitFor("id:island-check", { timeout: 70000 });
+  await app.waitUntil(() => steps.length >= 2);
+
+  expect(steps).toEqual(["ask", "show:交周报"]);
+  app.dispose();
+}, 90000);

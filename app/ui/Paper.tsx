@@ -30,7 +30,7 @@
 // `attachments` folder and linked at the caret (`![](attachments/…)`); each
 // of the note's images shows under its line, in a block of the editor's (room
 // between lines that is no text), a press on one going to its line.
-import { cleanup, Clipboard, computed, createAnimatedValue, effect, Image, keymap, Notifications, signal, Text, token, untracked, View } from "nsh";
+import { cleanup, Clipboard, computed, createAnimatedValue, effect, Image, keymap, signal, Text, token, untracked, View } from "nsh";
 import {
   Button,
   Editor,
@@ -47,6 +47,7 @@ import { When, type Conflict, type NoteImage } from "jot/native";
 import { caretOnTodo, openDuePicker, setEditorDue } from "../due";
 import { setEditorHistory } from "../history";
 import { codeBlocks, continuation, fenceMark, fencedLines, fileName, imageLinks, isQuote, lineMarks, linkKey, linkTyped, noteLinks, tableBlocks, tableMarks, tableSyntax, type Mark, type MarkKind } from "../markdown";
+import { askToNotify } from "../notify";
 import { whenOptions } from "../settings";
 import {
   allNotes,
@@ -255,16 +256,6 @@ function after(at: EditorPosition, inserted: string): EditorPosition {
   return lines.length === 1 ? { line: at.line, column: at.column + inserted.length } : { line: at.line + lines.length - 1, column: lines[lines.length - 1].length };
 }
 
-/** Asks for the permission to notify once, when the first reminder is written. */
-let askedToNotify = false;
-function askToNotify() {
-  if (askedToNotify) return;
-  askedToNotify = true;
-  void Notifications.permission().then((state) => {
-    if (state === "default") void Notifications.requestPermission();
-  });
-}
-
 function NotePaper(props: { title: string; line: number | null; find: string[] | null; focus: boolean }) {
   const title = props.title;
   const first = untracked(notes)?.read(title) ?? null;
@@ -396,7 +387,7 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
     const after = When.normalizeLine(before, whenOptions());
     if (after === null || after === before || !editor) return;
     editor.edit([{ range: { start: { line, column: 0 }, end: { line, column: before.length } }, text: after }]);
-    if (after.includes("⏰")) askToNotify();
+    if (after.includes("⏰")) void askToNotify();
   }
 
   function toggleLine(line: number) {
@@ -485,7 +476,7 @@ function NotePaper(props: { title: string; line: number | null; find: string[] |
 
   /** Writes the picked time on `line`, if it still reads `before`: only the part that changes, so a caret elsewhere on the line stays where it was. */
   function writeDue(line: number, before: string, due: Date | null) {
-    if (rewriteTask(line, before, (content) => withDue(content, due)) && due) askToNotify();
+    if (rewriteTask(line, before, (content) => withDue(content, due)) && due) void askToNotify();
   }
 
   /** Rewrites the to-do on `line` with `change`, if it still reads `before`: only the part that changes, as one edit. */

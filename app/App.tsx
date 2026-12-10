@@ -17,6 +17,7 @@ import { GlobalShortcut, Tray } from "nsh/desktop";
 import { Capture, Summon, type DueEvent } from "jot/native";
 import { tn, todoKeyword } from "./i18n";
 import { captureShortcut, recordingCapture, holdToTalk, islandOn, loadSettings, notificationsOn, whenOptions } from "./settings";
+import { askToNotify } from "./notify";
 import { fileCapture, fileQuickNote } from "./quicknote";
 import { cancelVoice, detectSpeech, listening, speechAvailable, startVoice, stopVoice, type VoiceSink } from "./voice";
 import {
@@ -64,26 +65,27 @@ async function useFallbackShortcut() {
 /**
  * To-dos came due: a notification each (one for several missed while the Mac slept), and the island, as the settings
  * allow. The notifications play Jot's chime (assets/reminder.wav, made by design/sound/build.py), so the system's
- * settings for Jot's notifications and Focus decide whether it sounds; the island itself is silent.
+ * settings for Jot's notifications and Focus decide whether it sounds; the island itself is silent. When the system
+ * was never asked for the permission (the reminder was not written in Jot's editor: app/notify.ts), it is asked now,
+ * and the notifications show once it is answered.
  */
 function remind(event: DueEvent) {
   const notify = untracked(notificationsOn);
   const island = hasIsland && untracked(islandOn);
+  const show = (options: Parameters<typeof Notifications.show>[0]) => {
+    if (notify) void askToNotify().then(() => Notifications.show(options));
+  };
   if (event.missed && event.todos.length > 1) {
-    if (notify) {
-      void Notifications.show({
-        id: "missed",
-        title: tn("notify.missed", event.todos.length),
-        body: event.todos.map((todo) => todo.text).join(t("notify.list_separator")),
-        sound: chime,
-      });
-    }
+    show({
+      id: "missed",
+      title: tn("notify.missed", event.todos.length),
+      body: event.todos.map((todo) => todo.text).join(t("notify.list_separator")),
+      sound: chime,
+    });
     return;
   }
   for (const todo of event.todos) {
-    if (notify) {
-      void Notifications.show({ id: `todo:${todo.note}:${todo.line}`, title: todo.text, body: todo.note, sound: chime });
-    }
+    show({ id: `todo:${todo.note}:${todo.line}`, title: todo.text, body: todo.note, sound: chime });
     if (island && !event.missed) showReminder(todo);
   }
 }
