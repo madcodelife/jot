@@ -1223,12 +1223,10 @@ fn push_entry(out: &mut String, meta: &NoteMeta, excerpt: &str) {
     }
 }
 
-/// Who is writing: the app on the other end, by the name it gave in `initialize` (`clientInfo.name`).
+/// Who is writing: the app on the other end, by the name it gave (`clientInfo.name`): in the request's `_meta`
+/// (MCP 2026-07-28, which has no `initialize`, as Claude Code speaks it), else in `initialize`.
 fn client_source(context: &RequestContext<RoleServer>) -> Source {
-    let name = context
-        .peer
-        .peer_info()
-        .map(|info| info.client_info.name.clone());
+    let name = context.client_info().map(|info| info.name);
     Source::from_client(name.as_deref().unwrap_or(""))
 }
 

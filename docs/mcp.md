@@ -85,8 +85,9 @@ MCP tools (mcp/) on a pinned note ([storage.md](storage.md#pinned-notes-storesrc
 pin).
 
 MCP tools (mcp/): `create_note` and `add_todo` record the calling app as the new note's `source`
-(`Source::from_client` of the `initialize` handshake's `clientInfo.name`). `add_todo(text, due?, note?, repeat?)`
-(`due`: ISO `2026-11-14T09:00` or a phrase `when::parse` reads, in Chinese, English or Japanese; without `due`, a
+(`Source::from_client` of the client's `clientInfo.name`: from the request's `_meta` under MCP 2026-07-28, which has no
+`initialize` and is what Claude Code speaks, else from the `initialize` handshake; no name is `agent`, shown "AI").
+`add_todo(text, due?, note?, repeat?)` (`due`: ISO `2026-11-14T09:00` or a phrase `when::parse` reads, in Chinese, English or Japanese; without `due`, a
 phrase in `text` becomes the time; `repeat`: `day` | `weekday` | `week` | `month` | `year`, else the rule a phrase says,
 `每月1号`; a repeating one without a time is first due at the next 09:00 its rule allows, `Repeat::first`),
 `list_todos(range?)` (`overdue` | `today` | `upcoming` | `all`, default `today`+`overdue`; a repeating one says
@@ -127,8 +128,8 @@ neither who wrote it nor on which Mac (one an AI app made on another Mac arrives
   ```
 
   `at` is the local time; `dir` the notes folder, absolute with links resolved; `agent` the app's name as Jot shows it
-  (`Source::label` of the `initialize` handshake's `clientInfo.name`: "Claude Code", "Cursor", or the name an unknown
-  app gave); `title` the note's. `action`: `create` (`create_note`, and `add_todo` into a note it made), `append`
+  (`Source::label` of the client's `clientInfo.name`, found as for `source` above: "Claude Code", "Cursor", or the name
+  an unknown app gave); `title` the note's. `action`: `create` (`create_note`, and `add_todo` into a note it made), `append`
   (`append_note`), `edit` (`edit_note`), `todo` (`add_todo` into a note that was there), `complete`
   (`complete_todo`), `reschedule` (`reschedule_todo`), `replace` (`replace_note`: the old text is in the note's version
   history) or `trash` (`trash_note`). `inTrash` is where the trashed note went, when the system says. `previous` (with
