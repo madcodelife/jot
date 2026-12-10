@@ -1197,3 +1197,53 @@ async fn repeating_todos() {
     client.cancel().await.unwrap();
     server.await.unwrap();
 }
+
+/// A client of MCP 2026-07-28 sends no `initialize`: it names itself in each request's `_meta`, as Claude Code
+/// does, and the note is marked with that name.
+#[tokio::test]
+async fn client_named_in_request_meta() {
+    use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _, BufReader};
+
+    let dir = tempfile::tempdir().unwrap();
+    let store = Store::open(dir.path()).unwrap();
+    let activity = dir.path().join(".activity.jsonl");
+    let settings = dir.path().join(".ai.json");
+    let (server_transport, client_transport) = tokio::io::duplex(64 * 1024);
+    tokio::spawn(async move {
+        let _ = JotServer::new(store)
+            .with_activity_file(activity)
+            .with_settings_file(settings)
+            .serve(server_transport)
+            .await
+            .unwrap()
+            .waiting()
+            .await;
+    });
+    let (read, mut write) = tokio::io::split(client_transport);
+    let meta = serde_json::json!({
+        "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+        "io.modelcontextprotocol/clientInfo": { "name": "claude-code", "version": "2.1.341" },
+        "io.modelcontextprotocol/clientCapabilities": {},
+    });
+    let request = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "_meta": meta,
+            "name": "create_note",
+            "arguments": { "title": "Plan", "body": "x" },
+        },
+    });
+    write
+        .write_all(format!("{request}\n").as_bytes())
+        .await
+        .unwrap();
+    let mut lines = BufReader::new(read).lines();
+    let reply = lines.next_line().await.unwrap().unwrap();
+    assert!(reply.contains("\"id\":1"), "{reply}");
+    assert_eq!(
+        fs::read_to_string(dir.path().join("Plan.md")).unwrap(),
+        "---\nsource: claude-code\n---\nx"
+    );
+}
