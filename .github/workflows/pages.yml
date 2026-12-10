@@ -1,6 +1,6 @@
 name: Pages
 
-# Publishes the site at https://madcodelife.github.io/jot/: the page in site/, and install.sh at the address README gives.
+# Publishes the site at https://jot.madcodelife.com/: the page in site/, and install.sh at the address README gives.
 on:
   push:
     branches: [main]

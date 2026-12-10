@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds the site GitHub Pages serves at https://madcodelife.github.io/jot/ into one folder (default `_site`):
+# Builds the site GitHub Pages serves at https://jot.madcodelife.com/ into one folder (default `_site`):
 # the page in site/, install.sh (the address README gives) and the icons and screenshot it uses from design/.
 #
 #   scripts/build-site.sh            # then open _site/index.html, or serve it: python3 -m http.server -d _site

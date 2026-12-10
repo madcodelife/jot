@@ -44,13 +44,13 @@ not synced.
 | `src/` | `nsh-app-jot`, the Rust that `App.tsx` imports as `jot/native` ([app.md](app.md)); platform code in `src/platform/<os>.rs` (and `src/platform/apple-notes.js`, the script macOS reads Apple Notes with). |
 | `store/` | `jot-store`: the notes folder, iCloud Drive, locks, to-dos and their repeats, time phrases (`store/src/when/`), importing notes, the notes' version history, the AI apps' setting and activity log, in plain Rust. |
 | `mcp/` | `jot-mcp`, the MCP server AI apps start ([mcp.md](mcp.md)). |
-| `install.sh` | Installs `Jot.app` from the latest GitHub release (`curl … \| sh`; README's "Install"); published at `https://madcodelife.github.io/jot/install.sh`. |
+| `install.sh` | Installs `Jot.app` from the latest GitHub release (`curl … \| sh`; README's "Install"); published at `https://jot.madcodelife.com/install.sh`. |
 | `scripts/install-nsh.sh` | Installs the `nsh` CLI that `Cargo.lock` pins (CI uses it too). |
 | `scripts/package-macos.sh` | Builds `Jot.app` with `jot-mcp` inside, and its update archives ([app.md](app.md#packaging-scriptspackage-macossh)). |
 | `scripts/native-fingerprint.sh` | The fingerprint of the native code, which an OTA package must match ([app.md](app.md#updates-appupdatests)). |
 | `scripts/demo-notes.sh` | Writes English example notes into a folder (default `~/Documents/Jot Demo`) for the README's screenshots. |
 | `scripts/screenshots.sh` | Takes the README's screenshots (`design/screenshots/light.png`, `dark.png`) with a `Jot.app` on those notes, its settings put back after; `scripts/screenshots/helper.swift` does what the shell cannot (the backdrop, typing, the capture). |
-| `site/` | The website at `https://madcodelife.github.io/jot/`: one static page (`index.html`, `style.css` over `tokens.css` and `base.css`, `main.js`, no build step) in the app's languages (English, Simplified and Traditional Chinese, Japanese), in the logo's indigo, with a working copy of the panel in the app's themes. |
+| `site/` | The website at `https://jot.madcodelife.com/`: one static page (`index.html`, `style.css` over `tokens.css` and `base.css`, `main.js`, no build step) in the app's languages (English, Simplified and Traditional Chinese, Japanese), in the logo's indigo, with a working copy of the panel in the app's themes. |
 | `scripts/build-site.sh` | Puts the site together in `_site/`: `site/`, `install.sh`, and the icons and screenshot from `design/`. |
 | `assets/` | The app icon, the reminders' chime (`reminder.wav`, their notifications' sound) and the sounds of AI apps' writes the island says (`new.wav`, a new note; `done.wav`, a to-do completed). |
 | `docs/` | This page, the topic pages and the product definition. |
