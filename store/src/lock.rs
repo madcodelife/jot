@@ -41,12 +41,14 @@ impl Store {
         let entry = self.entry(title)?;
         let content = self.note_text(&entry)?;
         let flagged = has_flag(&entry.path)?;
-        if flagged {
-            set_flag(&entry.path, false)?;
-        }
-        if frontmatter_locked(&content)
-            && let Err(error) = self.write_keeping_time(&entry.path, &with_locked(&content, false))
-        {
+        let written = if frontmatter_locked(&content) {
+            self.write_unflagged(&entry.path, &with_locked(&content, false))
+        } else if flagged {
+            set_flag(&entry.path, false).map_err(StoreError::from)
+        } else {
+            Ok(())
+        };
+        if let Err(error) = written {
             // Still locked by its frontmatter: the flag goes back too.
             if flagged {
                 let _ = set_flag(&entry.path, true);
@@ -156,12 +158,40 @@ impl Store {
         written
     }
 
+    /// Writes `content` over the note at `path`, its modification time kept, clearing the flag just before the
+    /// rename. Another process settling the locks (the app's folder watcher) may see the flag gone while the
+    /// frontmatter still says locked and put it back: after a pause the flag is cleared again and the rename tried
+    /// once more.
+    fn write_unflagged(&self, path: &Path, content: &str) -> Result<(), StoreError> {
+        let metadata = retry(|| fs::metadata(path))?;
+        let mut file = self.temp_file_at(content, metadata.permissions(), metadata.modified()?)?;
+        let mut attempts = 0;
+        loop {
+            set_flag(path, false)?;
+            match file.persist(path) {
+                Ok(_) => return Ok(()),
+                Err(error) if attempts < UNFLAG_ATTEMPTS && has_flag(path)? => {
+                    attempts += 1;
+                    file = error.file;
+                    // Let the other process finish settling before the flag is cleared again.
+                    std::thread::sleep(UNFLAG_PAUSE * attempts);
+                }
+                Err(error) => return Err(error.error.into()),
+            }
+        }
+    }
+
     /// Writes `content` over the file at `path`, its permissions and modification time kept.
     pub(crate) fn write_keeping_time(&self, path: &Path, content: &str) -> Result<(), StoreError> {
         let metadata = retry(|| fs::metadata(path))?;
         self.write_file_at(path, content, metadata.permissions(), metadata.modified()?)
     }
 }
+
+/// How many times a write that unlocks clears a flag another process put back before it gives up, pausing a little
+/// longer each time.
+const UNFLAG_ATTEMPTS: u32 = 5;
+const UNFLAG_PAUSE: std::time::Duration = std::time::Duration::from_millis(5);
 
 /// Whether the file has the locked flag.
 pub(crate) fn has_flag(path: &Path) -> io::Result<bool> {

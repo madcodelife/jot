@@ -13,8 +13,11 @@ A lock is two marks, either of which makes the note locked (`NoteMeta::locked`):
 Every write of the store (`write`, `append`, `remove_lines`, `set_todo_done`, `set_todo_due`, `add_todo` into the note, `rename`,
 `delete`, `trash`, `replace`, `restore_version`, `resolve` with `UseOther`, `set_icon`, `clear_icon`) checks both before it touches the file and fails with
 `StoreError::Locked`, the file left as it was. `lock` writes the frontmatter (mtime kept: locking is no change of
-the note; the write sets the time on the temporary file before the rename) and then the flag; `unlock` clears the
-flag, then takes the line out (a frontmatter left empty goes), and sets the flag back if that write fails.
+the note; the write sets the time on the temporary file before the rename) and then the flag; `unlock` takes the line
+out (a frontmatter left empty goes), clearing the flag right before the rename, and sets the flag back if that write
+fails. Another process settling the locks in between (the app's watcher, while another process unlocks, as the app's
+tests do) can put the flag back on seeing the frontmatter still locked: the rename is then tried again a few times
+after a short pause.
 `settle_locks` (the app calls it when it opens a folder and on every change the watcher reports) puts back the flag
 on a note whose frontmatter says locked, and writes the frontmatter of a note with the flag alone (clearing the
 flag for the write and setting it again after, also when the write fails). Notes not downloaded wait. Its own

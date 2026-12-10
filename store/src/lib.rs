@@ -757,6 +757,19 @@ impl Store {
         permissions: fs::Permissions,
         modified: SystemTime,
     ) -> Result<(), StoreError> {
+        let file = self.temp_file_at(content, permissions, modified)?;
+        file.persist(path).map_err(|error| error.error)?;
+        Ok(())
+    }
+
+    /// A temporary file in the folder holding `content`, with these permissions and this modification time, ready
+    /// to be renamed over a note.
+    fn temp_file_at(
+        &self,
+        content: &str,
+        permissions: fs::Permissions,
+        modified: SystemTime,
+    ) -> Result<tempfile::NamedTempFile, StoreError> {
         let mut builder = tempfile::Builder::new();
         builder.prefix(".jot-").suffix(".tmp");
         #[cfg(unix)]
@@ -765,8 +778,7 @@ impl Store {
         file.write_all(content.as_bytes())?;
         file.as_file().sync_all()?;
         file.as_file().set_modified(modified)?;
-        file.persist(path).map_err(|error| error.error)?;
-        Ok(())
+        Ok(file)
     }
 }
 

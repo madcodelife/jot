@@ -277,6 +277,44 @@ fn the_frontmatter_alone_locks_and_the_flag_comes_back() {
     );
 }
 
+/// Another process settling the locks (the app's folder watcher) can put the flag back between the unlock clearing
+/// it and writing the frontmatter: the unlock clears it again and goes through.
+#[cfg(target_os = "macos")]
+#[test]
+fn unlocking_while_another_process_settles_the_locks() {
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let f = Fixture::new();
+    f.write("Contract", "terms\n", 100);
+    let path = f.path("Contract");
+    let done = Arc::new(AtomicBool::new(false));
+    let settler = {
+        let store = Store::open(f.store.root()).unwrap();
+        let done = done.clone();
+        std::thread::spawn(move || {
+            // As the app's watcher does, once a folder change arrives: one settle, then a moment.
+            while !done.load(Ordering::Relaxed) {
+                let _ = store.settle_locks();
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        })
+    };
+    for _ in 0..200 {
+        // Locked as a note synced from another Mac arrives: the frontmatter, then the flag (the settler may set it
+        // first; it may also have locked the note again since the last round).
+        while {
+            let _ = set_flag(&path, false);
+            fs::write(&path, "---\nlocked: true\n---\nterms\n").is_err()
+        } {}
+        set_flag(&path, true).unwrap();
+        let unlocked = f.store.unlock("Contract");
+        assert!(unlocked.is_ok(), "{unlocked:?}");
+    }
+    done.store(true, Ordering::Relaxed);
+    settler.join().unwrap();
+}
+
 /// Locked in Finder (the flag alone): Jot sees it locked and writes the frontmatter, keeping the flag and the time.
 #[cfg(target_os = "macos")]
 #[test]
