@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<!-- The link preview (og.png, 1200×630): the site's wallpaper, the icon and the headline, the panel beside them.
+     Rendered by scripts/og.sh; uses the site's colours (site/tokens.css) and the README's light screenshot. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  html, body { margin: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden; position: relative;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+    color: #121327; -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(60% 70% at 8% 0%, #a9cbff 0%, transparent 60%),
+      radial-gradient(50% 60% at 62% 18%, #d3e6ff 0%, transparent 62%),
+      radial-gradient(60% 70% at 100% 100%, #bfeaff 0%, transparent 60%),
+      radial-gradient(50% 60% at 0% 100%, #d9e4ff 0%, transparent 60%),
+      #e7eef9;
+  }
+  .text { position: absolute; left: 72px; top: 0; bottom: 0; width: 470px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 16px; margin-bottom: 40px; }
+  .brand img { width: 72px; height: 72px; margin: -6px; }
+  .brand span { font-size: 34px; font-weight: 600; letter-spacing: -0.01em; color: #15162b; }
+  h1 {
+    margin: 0; font-family: "New York", ui-serif, Georgia, serif; font-weight: 400;
+    font-size: 64px; line-height: 1.06; letter-spacing: -0.022em;
+  }
+  kbd {
+    display: inline-block; font: 500 0.62em/1 -apple-system, sans-serif; color: #2a2c3c;
+    padding: 0.22em 0.34em 0.26em; border-radius: 0.22em; vertical-align: 0.12em;
+    background: linear-gradient(#fdfdfe, #e9eaf1); border: 1px solid rgba(18,19,39,0.1);
+    box-shadow: 0 3px 0 #cfd1dd, 0 6px 14px -6px rgba(20,20,60,0.35);
+  }
+  p { margin: 28px 0 0; font-size: 24px; line-height: 1.4; color: #3b3e55; }
+  .url { margin-top: 36px; font-size: 20px; font-weight: 500; color: #0066cc; }
+  .shot {
+    position: absolute; left: 560px; top: 44px; width: 640px;
+    filter: drop-shadow(0 24px 40px rgba(30, 32, 80, 0.22));
+  }
+  /* The screenshot carries its own wallpaper margin; crop to the panel and let it run off the right edge. */
+  .shot img { display: block; width: 720px; margin: -26px 0 0 -48px; clip-path: inset(3.6% 8.2% 9.6% 8.2% round 48px); }
+</style>
+</head>
+<body>
+  <div class="text">
+    <div class="brand"><img src="../logo/loop/png/jot-macos-icon.png" alt=""><span>Jot</span></div>
+    <h1>Had a thought?<br>Press <kbd>⌥</kbd> twice.</h1>
+    <p>Quick notes for macOS that you share with your AI apps.</p>
+    <div class="url">jot.madcodelife.com</div>
+  </div>
+  <div class="shot"><img src="../screenshots/light.png" alt=""></div>
+</body>
+</html>

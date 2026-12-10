@@ -51,10 +51,10 @@ not synced.
 | `scripts/demo-notes.sh` | Writes English example notes into a folder (default `~/Documents/Jot Demo`) for the README's screenshots. |
 | `scripts/screenshots.sh` | Takes the README's screenshots (`design/screenshots/light.png`, `dark.png`) with a `Jot.app` on those notes, its settings put back after; `scripts/screenshots/helper.swift` does what the shell cannot (the backdrop, typing, the capture). |
 | `site/` | The website at `https://jot.madcodelife.com/`: one static page (`index.html`, `style.css` over `tokens.css` and `base.css`, `main.js`, no build step) in the app's languages (English, Simplified and Traditional Chinese, Japanese), in the logo's indigo, with a working copy of the panel in the app's themes. |
-| `scripts/build-site.sh` | Puts the site together in `_site/`: `site/`, `install.sh`, and the icons and screenshot from `design/`. |
+| `scripts/build-site.sh` | Puts the site together in `_site/`: `site/`, `install.sh`, and the icons and link preview (`design/og/`, rendered by `scripts/og.sh`) from `design/`. |
 | `assets/` | The app icon, the reminders' chime (`reminder.wav`, their notifications' sound) and the sounds of AI apps' writes the island says (`new.wav`, a new note; `done.wav`, a to-do completed). |
 | `docs/` | This page, the topic pages and the product definition. |
-| `design/` | The interactive design draft, the logo, the generator of Jot's sounds (`sound/build.py`) and the README's screenshots (`screenshots/`). |
+| `design/` | The interactive design draft, the logo, the generator of Jot's sounds (`sound/build.py`), the README's screenshots (`screenshots/`) and the site's link preview (`og/`). |
 | `.github/workflows/ci.yml` | CI: rustfmt, `nsh check`, clippy and `nsh test` on pull requests and `main` (whose run saves the caches pull requests start from). |
 | `.github/workflows/release.yml` | For a `v*` tag: the app packaged for arm64 and x86_64, the OTA package, the signed `latest.json`, and the release ([CONTRIBUTING.md](../CONTRIBUTING.md#releasing)). |
 | `.github/workflows/pages.yml` | Publishes the site (`scripts/build-site.sh`) to GitHub Pages when it or `install.sh` changes on `main`. |
