@@ -274,6 +274,12 @@ settings:
     notifications_hint: Show a notification when a to-do is due
     island: Notch Island
     island_hint: Opens at the top of the screen for reminders and notes from AI apps
+    permission: Permission in macOS
+    permission_granted: Allowed
+    permission_ask: Allow Notifications…
+    permission_open: Open System Settings
+    permission_default_hint: macOS has not been asked yet; Jot asks when a reminder needs it
+    permission_denied_hint: macOS does not let Jot show notifications. Turn them on for Jot in System Settings
     default_time: Default Time
     time: Time
     default_time_hint: Used when a reminder has a date but no time, like “pay rent tomorrow”.

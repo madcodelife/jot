@@ -302,6 +302,14 @@ app added through `jot-mcp` (`add_todo`, `reschedule_todo`), or one written in a
 only the first, a user who sets every reminder through an AI app would never be asked, and the system would drop
 every notification. Without the permission the island still shows the reminder.
 
+Settings › Reminders says what the system allows, under "Desktop Notifications" while that is on (app/ui/Settings.tsx,
+read again each time the settings window comes to the front, as the user may have just changed it): not asked yet,
+"Allow Notifications…" (`requestNotify`, the prompt even if this run asked before); denied, "Open System Settings",
+which opens Jot's own page in System Settings › Notifications (`NOTIFICATIONS_URL`, the bundle identifier as its
+`id`), where the switch is; allowed, a status. Nothing to drag there: unlike the Privacy & Security lists (Full Disk
+Access, Accessibility), whose "+" takes an app dropped in, macOS's Notifications page lists only the apps that asked.
+Where the platform has no permission (`"unavailable"`), the row is not shown.
+
 The chime is a glass struck lightly three times, E6, G♯6 and B6 rising 110 ms apart, each ringing about half a second;
 1.1 s in all, at −9 dBFS; mono 16-bit 22.05 kHz WAV, 48 KB. All of Jot's sounds share that voice: a sine
 frequency-modulated at 3.5 times its pitch (inharmonic, so it sounds like glass), the modulation dying within tens of

@@ -273,6 +273,12 @@ settings:
     notifications_hint: 期限が来たらシステムの通知を表示します
     island: ノッチアイランド
     island_hint: リマインダーや AI アプリのメモを画面の上部に表示します
+    permission: macOS の通知の許可
+    permission_granted: 許可済み
+    permission_ask: 通知を許可…
+    permission_open: システム設定を開く
+    permission_default_hint: まだ macOS に許可を求めていません。リマインダーに必要なときに Jot が求めます
+    permission_denied_hint: macOS が Jot の通知を許可していません。システム設定で Jot の通知をオンにしてください
     default_time: デフォルトの時刻
     time: 時刻
     default_time_hint: 「明日 家賃を払う」のように、日付だけで時刻がないときに使います。

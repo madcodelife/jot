@@ -20,6 +20,7 @@ import {
 import { Notes } from "jot/native";
 import { defaultFolder } from "../store";
 import { AUTOMATION_URL, importFailure, progressText } from "../importing";
+import { NOTIFICATIONS_URL } from "../notify";
 import { STAND_INS } from "./native";
 
 /** A fresh, empty notes folder. */
@@ -100,12 +101,15 @@ const aiClient = (id: string, name: string, over: Record<string, unknown> = {}) 
   ...over,
 });
 
+/** Stand-ins for `nsh`'s exports (`"Notifications.permission"`, `openUrl`). */
+type NshStubs = Record<string, ((...args: any[]) => unknown) | {} | null>;
+
 /**
  * Opens Jot on `dir` (`null`: no folder chosen yet), as on its first run, with `storage` over the folder's key. Only a
  * width: since NSH 0.9 a test that gives both sides opens the app's first normal window at that size, and Jot's is the
  * settings window, which must keep its own fixed size.
  */
-const openJot = (dir: string | null, storage: Record<string, string> = {}, modules: Record<string, unknown> = {}) =>
+const openJot = (dir: string | null, storage: Record<string, string> = {}, modules: Record<string, unknown> = {}, nsh: NshStubs = {}) =>
   open("../App.tsx", {
     platform: "macos",
     width: 1200,
@@ -121,6 +125,7 @@ const openJot = (dir: string | null, storage: Record<string, string> = {}, modul
         ...AI_ACCESS,
         ...modules,
       },
+      ...(Object.keys(nsh).length > 0 ? { nsh } : {}),
     },
   });
 
@@ -552,6 +557,42 @@ test("typing a default time keeps it, for reminders written with a date alone", 
   await app.keyboard.press("0");
   await app.waitUntil(() => app.storage()["jot.defaultTime"] === "10:00");
   app.dispose();
+});
+
+// Reminders says what macOS allows Jot's notifications. Not asked yet: "Allow Notifications…" asks. Denied: macOS's
+// Notifications page takes no app dragged in, so "Open System Settings" opens Jot's own page there. Allowed: a status.
+test("Reminders says what macOS allows for notifications, and leads to where it changes", async () => {
+  let permission = "default";
+  const opened: string[] = [];
+  const nsh = {
+    "Notifications.permission": async () => permission,
+    "Notifications.requestPermission": async () => {
+      permission = "granted";
+      return permission;
+    },
+    openUrl: async (url: string) => void opened.push(url),
+  };
+  const app = await openJot(folder("notify-permission"), {}, {}, nsh);
+  await openSettings(app, "reminders");
+  await app.waitFor("id:settings-notify-ask");
+  expect(app.texts()).toContain("还没向 macOS 申请过，提醒需要时 Jot 会申请");
+  await app.press("id:settings-notify-ask");
+  await app.waitFor("id:settings-notify-granted");
+  expect(app.texts()).toContain("已允许");
+  app.dispose();
+
+  permission = "denied";
+  const denied = await openJot(folder("notify-denied"), {}, {}, nsh);
+  await openSettings(denied, "reminders");
+  await denied.press("id:settings-notify-open");
+  await denied.waitUntil(() => opened.length > 0);
+  expect(opened).toEqual([NOTIFICATIONS_URL]);
+  expect(NOTIFICATIONS_URL).toBe("x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.madcodelife.jot");
+
+  // With Jot's notifications off, the system's permission is not its business.
+  await denied.press("id:settings-notifications");
+  await denied.waitUntil(() => !denied.texts().includes("打开系统设置"));
+  denied.dispose();
 });
 
 test("Change… opens the chosen folder and keeps it, and the connected AI apps follow it", async () => {

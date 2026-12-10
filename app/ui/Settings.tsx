@@ -60,6 +60,7 @@ import {
   type LanguageChoice,
   type SpeechLanguageChoice,
 } from "../settings";
+import { NOTIFICATIONS_URL, notifyPermission, readNotifyPermission, requestNotify } from "../notify";
 import { PRIVACY_URL, speechAvailable, speechDenied } from "../voice";
 import { captureTaken, changeFolder, errorMessage, folderPath, folderShown, moveNotesTo, trusted } from "../store";
 import { AUTOMATION_URL, importAppleNotes, importing, importProgress, importReport, progressText } from "../importing";
@@ -669,6 +670,12 @@ function VoicePane() {
 
 function RemindersPane() {
   const twelveHour = () => localeSettings().hourCycle === "h12" || localeSettings().hourCycle === "h11";
+  // Read again whenever the window comes back to the front: the user may have just turned it on in System Settings.
+  effect(() => {
+    if (settingsFocused()) untracked(() => void readNotifyPermission());
+  });
+  /** The system's permission, shown while Jot's notifications are on and the platform has one. */
+  const permission = () => (notificationsOn() && notifyPermission() !== "unavailable" ? notifyPermission() : null);
   return (
     <>
       <Group>
@@ -680,6 +687,40 @@ function RemindersPane() {
             onChange={setNotifications}
           />
         </Row>
+        <If when={permission() !== null}>
+          <Row
+            divider
+            testID="settings-notify-permission"
+            label={t("settings.reminders.permission")}
+            hint={
+              permission() === "denied"
+                ? t("settings.reminders.permission_denied_hint")
+                : permission() === "default"
+                  ? t("settings.reminders.permission_default_hint")
+                  : undefined
+            }
+            hintTone={permission() === "denied" ? "late" : "muted"}
+          >
+            <If
+              when={permission() === "granted"}
+              else={
+                <If
+                  when={permission() === "denied"}
+                  else={<PushButton testID="settings-notify-ask" label={t("settings.reminders.permission_ask")} onPress={() => void requestNotify()} />}
+                >
+                  <PushButton
+                    testID="settings-notify-open"
+                    icon="external"
+                    label={t("settings.reminders.permission_open")}
+                    onPress={() => void openUrl(NOTIFICATIONS_URL).catch(() => {})}
+                  />
+                </If>
+              }
+            >
+              <Status testID="settings-notify-granted" label={t("settings.reminders.permission_granted")} />
+            </If>
+          </Row>
+        </If>
         <If when={platform.os === "macos"}>
           <Row
             divider
