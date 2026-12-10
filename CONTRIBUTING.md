@@ -12,7 +12,7 @@ the platform code are Rust. Only macOS is supported for now.
   where NSH goes (default `~/.nsh`); `nsh` is linked into `NSH_BIN_DIR` (default `~/.local/bin`; empty for no link,
   to keep another `nsh` on your `PATH` and run this one as `$NSH_INSTALL_DIR/bin/nsh`).
 
-Jot builds against NSH's releases from crates.io (`Cargo.toml`'s `nsh-core`, `nsh-extra` and `nsh-base`, 0.8.0), so
+Jot builds against NSH's releases from crates.io (`Cargo.toml`'s `nsh-core`, `nsh-extra` and `nsh-base`, 0.9.0), so
 `scripts/install-nsh.sh` downloads the CLI of that release. To build against a commit of NSH's repository instead
 (something no release has yet), point the three crates (and `[patch.crates-io]`'s `nsh-core`, for `nsh-icon`) at it
 with `git` and `rev`: the script then builds that commit's CLI from source, which takes a while.

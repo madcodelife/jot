@@ -49,7 +49,7 @@ jobs:
         id: nsh
         run: echo "which=$(scripts/install-nsh.sh --which)" >> "$GITHUB_OUTPUT"
 
-      # A release of NSH (`v0.8.0`) is downloaded, in less than a minute, and nothing is cached for it: the script
+      # A release of NSH (`v0.9.0`) is downloaded, in less than a minute, and nothing is cached for it: the script
       # puts the release in place of whatever `~/.nsh` holds.
       #
       # A commit of NSH is built from source, by a toolchain: a new Rust rebuilds all of NSH (27 minutes), so the key
