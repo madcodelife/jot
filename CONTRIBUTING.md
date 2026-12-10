@@ -29,6 +29,7 @@ scripts/package-macos.sh      # build Jot.app, with jot-mcp inside
 scripts/native-fingerprint.sh # the native fingerprint of this checkout (docs/app.md, Updates)
 scripts/demo-notes.sh         # English example notes for screenshots, in ~/Documents/Jot Demo
 scripts/screenshots.sh        # the README's screenshots (design/screenshots/), taken with .nsh/out/Jot.app
+scripts/og.sh                 # the site's link preview (design/og/og.png), rendered from design/og/og.html with Chrome
 scripts/build-site.sh         # the website (site/) put together in _site/; preview: python3 -m http.server -d _site
 ```
 
