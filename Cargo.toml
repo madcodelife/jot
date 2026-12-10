@@ -19,13 +19,13 @@ nsh-icon-lucide = "0.2.3"
 nsh-icon = "0.2.3"
 # The NSH crates and the `nsh` CLI must be the same version (CONTRIBUTING, Setting up; `scripts/install-nsh.sh`
 # installs the CLI of the version Cargo.lock has).
-nsh-core = "0.8.0"
+nsh-core = "0.9.0"
 # Dictation's `Speech` (TSX: `import { Speech } from "nsh-extra"`), out of NSH's runtime since 0.6. NSH links a Rust
 # nshm the app's crate depends on.
-nsh-extra = { version = "0.8.0", features = ["speech"] }
+nsh-extra = { version = "0.9.0", features = ["speech"] }
 # The emoji picker of a note (TSX: `import { EmojiPicker } from "nsh/base"`): its feature is off in the headless runner
 # `nsh test` builds, and on here it is in every runner of the app, the fingerprint (docs/app.md, Updates) with it.
-nsh-base = { version = "0.8.0", default-features = false, features = ["emoji-picker"] }
+nsh-base = { version = "0.9.0", default-features = false, features = ["emoji-picker"] }
 jot-store = { path = "store" }
 jiff = "1.0.0"
 # An image pasted into a note comes as a base64 `data:` URL (`Clipboard.readImage`), and one shown goes back as one.

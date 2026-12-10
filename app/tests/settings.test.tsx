@@ -100,12 +100,15 @@ const aiClient = (id: string, name: string, over: Record<string, unknown> = {}) 
   ...over,
 });
 
-/** Opens Jot on `dir` (`null`: no folder chosen yet), as on its first run, with `storage` over the folder's key. */
+/**
+ * Opens Jot on `dir` (`null`: no folder chosen yet), as on its first run, with `storage` over the folder's key. Only a
+ * width: since NSH 0.9 a test that gives both sides opens the app's first normal window at that size, and Jot's is the
+ * settings window, which must keep its own fixed size.
+ */
 const openJot = (dir: string | null, storage: Record<string, string> = {}, modules: Record<string, unknown> = {}) =>
   open("../App.tsx", {
     platform: "macos",
     width: 1200,
-    height: 800,
     reducedMotion: true,
     locale: "zh-CN",
     localeSettings: { hourCycle: "h23" },
