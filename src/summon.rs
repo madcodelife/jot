@@ -98,6 +98,91 @@ impl Summon {
             .await;
         });
     }
+
+    /// Calls `listener` as `key` goes down and comes up in this app's own
+    /// windows, and as any other key or modifier goes down there, whatever
+    /// has the focus: a text field included, whose keys the views around it
+    /// never hear (`onKeyDown`), so a view holding the field can still tell
+    /// the key held alone. The key is named as `onKeyDown` names it
+    /// (`"Alt"`, `"Control"`), any other `"other"`, which only goes down.
+    /// No permission is needed. Replaces the listener of an earlier call.
+    pub fn on_app_key(key: SummonKey, listener: Callback<AppKey>, cx: CallCx<'_>) {
+        let keys = relay(cx, move |event: AppKey| listener.post(event));
+        cx.start(async move {
+            let _ = run_on_main_thread(move || {
+                platform::watch_app_keys(
+                    key,
+                    Box::new(move |event| {
+                        let _ = keys.send(event);
+                    }),
+                );
+            })
+            .await;
+        });
+    }
+}
+
+/// A key's transition in the app's windows (`Summon.onAppKey`).
+#[derive(Debug, Clone, PartialEq, JsObject)]
+pub struct AppKey {
+    /// The key watched, as `onKeyDown` names it (`"Alt"`), or `"other"`.
+    pub key: String,
+    /// Whether it went down (else it came up; `"other"` only goes down).
+    pub down: bool,
+}
+
+impl AppKey {
+    /// The watched `key` went down or came up.
+    pub(crate) fn watched(key: SummonKey, down: bool) -> Self {
+        let name = match key {
+            SummonKey::Alt => "Alt",
+            SummonKey::Control => "Control",
+        };
+        AppKey {
+            key: name.into(),
+            down,
+        }
+    }
+
+    /// Another key or modifier went down.
+    pub(crate) fn other() -> Self {
+        AppKey {
+            key: "other".into(),
+            down: true,
+        }
+    }
+}
+
+/// Which [`AppKey`]s a change of the modifier keys from `before` to `after`
+/// makes, for the watched `key`: its own press or release, and another
+/// modifier pressed.
+pub(crate) fn app_keys(key: SummonKey, before: Modifiers, after: Modifiers) -> Vec<AppKey> {
+    let held = |m: Modifiers| match key {
+        SummonKey::Alt => m.alt,
+        SummonKey::Control => m.control,
+    };
+    // The other modifiers down: shift, command, and whichever of ⌥ and ⌃ is not watched.
+    let others = |m: Modifiers| {
+        let other = match key {
+            SummonKey::Alt => m.control,
+            SummonKey::Control => m.alt,
+        };
+        [m.shift, m.command, other]
+    };
+    let mut events = Vec::new();
+    if others(before)
+        .iter()
+        .zip(others(after))
+        .any(|(&was, now)| now && !was)
+    {
+        events.push(AppKey::other());
+    }
+    match (held(before), held(after)) {
+        (false, true) => events.push(AppKey::watched(key, true)),
+        (true, false) => events.push(AppKey::watched(key, false)),
+        _ => {}
+    }
+    events
 }
 
 /// A modifier key whose double tap summons the app.
@@ -710,5 +795,30 @@ mod tests {
         assert_eq!(summoner.modifiers(ALT, 6.2), None);
         summoner.modifiers(NONE, 6.3);
         assert_eq!(*log.borrow(), ["start ⌃", "end ⌃ true", "tap"]);
+    }
+
+    #[test]
+    fn app_keys_report_the_watched_key_and_other_modifiers_pressed() {
+        let command = Modifiers {
+            command: true,
+            ..NONE
+        };
+        let both = Modifiers {
+            command: true,
+            ..ALT
+        };
+        let down = || AppKey::watched(SummonKey::Alt, true);
+        let up = || AppKey::watched(SummonKey::Alt, false);
+        assert_eq!(app_keys(SummonKey::Alt, NONE, ALT), [down()]);
+        assert_eq!(app_keys(SummonKey::Alt, ALT, NONE), [up()]);
+        // ⌘ joining a held ⌥ is another key; ⌘ let go is nothing.
+        assert_eq!(app_keys(SummonKey::Alt, ALT, both), [AppKey::other()]);
+        assert_eq!(app_keys(SummonKey::Alt, both, ALT), []);
+        assert_eq!(
+            app_keys(SummonKey::Alt, NONE, both),
+            [AppKey::other(), down()]
+        );
+        assert_eq!(app_keys(SummonKey::Alt, command, NONE), []);
+        assert_eq!(app_keys(SummonKey::Control, NONE, ALT), [AppKey::other()]);
     }
 }

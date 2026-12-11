@@ -19,7 +19,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSArray, NSDictionary, NSFileManager, NSNumber, NSString, NSURL};
 
-use crate::summon::{HOLD, Modifiers, SummonKey, Summoner};
+use crate::summon::{AppKey, HOLD, Modifiers, SummonKey, Summoner, app_keys};
 
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
@@ -165,6 +165,53 @@ pub(crate) fn watch_double_tap_hold(
     on_end: Box<dyn Fn(bool) + Send>,
 ) {
     with_summoner(|summoner| summoner.set_hold(key, on_start, on_end));
+}
+
+/// The watched key's listener in the app's own windows (main thread), and the modifiers last seen there.
+type AppKeys = (SummonKey, Box<dyn Fn(AppKey)>, Modifiers);
+
+thread_local! {
+    /// `watch_app_keys`' listener (main thread).
+    static APP_KEYS: RefCell<Option<AppKeys>> = const { RefCell::new(None) };
+    /// Its local monitor, installed by the first listener and kept (main thread).
+    static APP_KEYS_MONITOR: RefCell<Option<Retained<AnyObject>>> = const { RefCell::new(None) };
+}
+
+/// Calls `listener` (on the main thread) as `key` goes down and comes up in
+/// this app's windows, and as another key or modifier goes down there,
+/// whatever has the focus: a local monitor sees the events before the first
+/// responder (a field's editor too) gets them. Replaces the earlier
+/// listener. Main thread only.
+pub(crate) fn watch_app_keys(key: SummonKey, listener: Box<dyn Fn(AppKey) + Send>) {
+    let now = modifiers(NSEvent::modifierFlags_class());
+    APP_KEYS.with_borrow_mut(|keys| *keys = Some((key, listener, now)));
+    if APP_KEYS_MONITOR.with_borrow(Option::is_some) {
+        return;
+    }
+    let local = RcBlock::new(|event: NonNull<NSEvent>| -> *mut NSEvent {
+        // SAFETY: AppKit passes a valid event for the call.
+        let borrowed = unsafe { event.as_ref() };
+        APP_KEYS.with_borrow_mut(|keys| {
+            let Some((key, listener, last)) = keys else {
+                return;
+            };
+            if borrowed.r#type() == NSEventType::FlagsChanged {
+                let now = modifiers(borrowed.modifierFlags());
+                for change in app_keys(*key, *last, now) {
+                    listener(change);
+                }
+                *last = now;
+            } else if !borrowed.isARepeat() {
+                listener(AppKey::other());
+            }
+        });
+        // Passed on unchanged: the app's windows still get every key.
+        event.as_ptr()
+    });
+    let mask = NSEventMask::FlagsChanged | NSEventMask::KeyDown;
+    // SAFETY: the block returns the event it got, a valid pointer.
+    let monitor = unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &local) };
+    APP_KEYS_MONITOR.with_borrow_mut(|kept| *kept = monitor);
 }
 
 /// Runs `f` on the summoner, installing the event monitors the first time.

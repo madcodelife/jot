@@ -5,12 +5,15 @@
 // note's version history takes the panel's body at a note's width (the open
 // note stays under it, hidden, with its undo).
 // Holding ⌥ (or the field's microphone) dictates into the field, or into
-// the open note when it has the focus; ⌥↩ files what is typed in the field
+// the open note when it has the focus. The ⌥ comes from the native side
+// (`Summon.onAppKey`), as a focused input reports no key to the views around
+// it: the field has the focus nearly always. ⌥↩ files what is typed in the field
 // as a quick note (the inbox, or a to-do when it says a time).
 import { Animated, computed, createAnimatedValue, effect, keymap, reduceMotion, signal, Text, token, untracked, View, type AnimatedValue, type InputRef } from "nsh";
 import { Button, Input } from "nsh/base";
 import { t } from "nsh/i18n";
 import { displays, Window, type Display, type WindowRef } from "nsh/desktop";
+import { Summon } from "jot/native";
 import {
   activate,
   back,
@@ -135,6 +138,9 @@ const actionsOverField = computed(() => {
   return target !== null && actionsPlace(filteredActions(target, "")).top < T.size.windowMargin + T.size.field;
 });
 
+/** Whether the panel's window has the keyboard focus: only then is a held ⌥ its. */
+const panelFocused = signal(false);
+
 /** The panel's window. It stays open once summoned and shows or hides, so the next summon is instant. */
 export function PanelWindow() {
   let win: WindowRef | undefined;
@@ -213,6 +219,7 @@ export function PanelWindow() {
         closeOnEscape={false}
         closeOnBlur={false}
         onFocusChange={({ focused }) => {
+          panelFocused.set(focused);
           if (focused) return;
           forgetHold();
           // The system's microphone prompt takes the focus the first time: the panel stays for it.
@@ -328,12 +335,16 @@ function Panel(props: { opacity: AnimatedValue; lift: AnimatedValue; scale: Anim
     untracked(stage) === "editor" && !untracked(fieldFocused)
       ? dictateIntoNote({ byHold: true })
       : startVoice("field", fieldSink(), { byHold: true });
+  // The keys of Jot's windows, whatever has the focus in them (the field, the note): the panel's while it has it.
+  Summon.onAppKey("option", (e) => {
+    if (!untracked(panelFocused)) return;
+    if (e.down) holdKeyDown(e, beginHold);
+    else holdKeyUp(e);
+  });
 
   return (
     <View
       testID="panel"
-      onKeyDown={(e) => holdKeyDown(e, beginHold)}
-      onKeyUp={(e) => holdKeyUp(e)}
       class={`${materialFill()} ${materialEdge()} ${fade()}`}
       style={{
         ...materialStyle(),
