@@ -107,6 +107,10 @@ module Summon {                                 // gestures of a modifier, syste
   // with cancelled: true (mouse buttons do not). A second press released sooner is a double tap, never both.
   // Replaces the previous handlers; the key may differ from onDoubleTap's.
   onDoubleTapHold(key: "option" | "control", handlers: { start: () => void; end: (event: { cancelled: boolean }) => void }): void;
+  // In Jot's own windows only, whatever has the focus there (the field and the note's text too, which report no key
+  // to the views around them): `key` going down and up ("Alt" / "Control", as onKeyDown names it), and any other key
+  // or modifier going down ("other"). No permission needed; replaces the previous listener.
+  onAppKey(key: "option" | "control", listener: (event: { key: string; down: boolean }) => void): void;
 }
 
 module Connections {                            // the AI apps jot-mcp is registered with (src/connect.rs, src/connections.rs)
@@ -189,6 +193,10 @@ Dictation listens with `nsh-extra`'s `Speech` (`import { Speech } from "nsh-extr
 Dictation's language (`app/speechlang.ts`, pure): switched to while listening (the language tag, ⌘L: 中 → EN → 日 →
 繁, kept for the run) › chosen in the settings › on "auto", the input source's when it is Chinese or Japanese › the
 first of the user's languages that is Chinese, Japanese or English with a region › Jot's language in its usual region.
+Holding ⌥ in the panel (`HOLD_MS`, 350 ms, alone: another key before it is ⌥ typing a character or a shortcut)
+dictates into the open note when its text has the focus, else into the field, until ⌥ is let go. The panel hears ⌥
+through `Summon.onAppKey` while its window has the focus, not its own `onKeyDown`: the field or the note's text has
+the focus nearly always, and a focused input reports no key to the views around it.
 The notch comes from NSH: `displays()` → `cutouts` (`nsh/desktop`). The island is on the primary display and hangs
 from its notch; where it has none (an external display), from its top, only as tall as its content
 ([below](#where-the-island-is-placement-and-shape)). Settings let it be turned on and off on any display.

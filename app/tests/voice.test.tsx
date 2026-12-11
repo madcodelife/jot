@@ -21,7 +21,7 @@ const folder = (name: string) => `/tmp/jot-voice-${name}-${Date.now()}-${Math.fl
 const openJot = async (
   dir: string,
   storage: Record<string, string> = {},
-  options: { input?: string | null; locale?: string; languages?: string[] } = {},
+  options: { input?: string | null; locale?: string; languages?: string[]; appKey?: (key: string) => void } = {},
 ) => {
   const app = await open("../App.tsx", {
     platform: "macos",
@@ -36,6 +36,7 @@ const openJot = async (
         ...STAND_INS,
         "Summon.onDoubleTapHold": null,
         "InputSource.language": options.input === undefined ? "zh-Hans" : options.input,
+        ...(options.appKey ? { "Summon.onAppKey": options.appKey } : {}),
       },
     },
   });
@@ -45,6 +46,7 @@ const openJot = async (
 };
 
 type JotApp = Awaited<ReturnType<typeof open>>;
+
 /** `nsh-extra`'s fake recognizer, in place of the microphone. */
 const SPEECH = "nsh-extra/speech";
 /** The sessions the fake recognizer was asked for, every app's, in order. */
@@ -142,6 +144,19 @@ test("the note's microphone types at the caret, and the final words are saved", 
   const body = new Notes(dir).read("周记")!.body;
   expect(body).toContain("第一行");
   expect(body.replace("第一行", "")).toBe("今天很开心");
+  app.dispose();
+});
+
+// The field has the focus nearly always, and a focused input reports no key to the views around it: the panel hears ⌥
+// from the native side (`Summon.onAppKey`), which hears Jot's windows whatever has the focus. A stand-in's arguments
+// reach the test as JSON, without the listener, so what it does with the keys is the native side's test
+// (`src/summon.rs`, `app_keys`) and the app's; here, that the panel asks for ⌥.
+test("the panel listens for ⌥ in Jot's windows, whatever has the focus there", async () => {
+  const asked: string[] = [];
+  const app = await openJot(folder("hold"), {}, { appKey: (key) => void asked.push(key) });
+  await app.waitFor("id:search");
+  await app.waitUntil(() => asked.length > 0);
+  expect(asked).toEqual(["option"]);
   app.dispose();
 });
 

@@ -24,6 +24,13 @@ pub(crate) fn watch_double_tap_hold(
 ) {
 }
 
+/// Not heard here yet: the listener is dropped.
+pub(crate) fn watch_app_keys(
+    _key: SummonKey,
+    _listener: Box<dyn Fn(crate::summon::AppKey) + Send>,
+) {
+}
+
 /// Not known here: dictation falls back to the user's languages.
 pub(crate) fn input_language() -> Option<String> {
     None

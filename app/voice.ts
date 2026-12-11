@@ -11,9 +11,11 @@
 //
 // Holding ⌥ dictates while the panel has the focus: the key down starts a
 // short timer, and a key up or any other key before it fires is no hold (a
-// double press summons, ⌥ with a letter types). The double press held
+// double press summons, ⌥ with a letter types). The keys come from the
+// native side (`Summon.onAppKey`, app/ui/Panel.tsx), which hears them while
+// the field or the note has the focus too. The double press held
 // anywhere is the native side's (`Summon.onDoubleTapHold`, App.tsx).
-import { batch, localeSettings, signal, untracked, type KeyEvent } from "nsh";
+import { batch, localeSettings, signal, untracked } from "nsh";
 import { Speech, type SpeechErrorCode, type SpeechSession } from "nsh-extra";
 import { t } from "nsh/i18n";
 import { InputSource } from "jot/native";
@@ -235,11 +237,17 @@ const clean = (text: string) => text.replace(/\s*\n\s*/g, " ");
 
 // ——— Holding ⌥ ———
 
+/** A key's transition as the hold reads it: `"Alt"` or another key (`Summon.onAppKey`'s `AppKey`). */
+export interface HoldKey {
+  key: string;
+  repeat?: boolean;
+}
+
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 let heldSession = false;
 
 /** A key went down in the panel: ⌥ alone starts the hold's timer; anything else means it is no hold. */
-export function holdKeyDown(event: KeyEvent, begin: () => boolean) {
+export function holdKeyDown(event: HoldKey, begin: () => boolean) {
   if (event.key !== "Alt") {
     clearTimeout(holdTimer);
     holdTimer = undefined;
@@ -254,7 +262,7 @@ export function holdKeyDown(event: KeyEvent, begin: () => boolean) {
 }
 
 /** A key came up: ⌥ let go before the timer is no hold; after it, the session stops. */
-export function holdKeyUp(event: KeyEvent) {
+export function holdKeyUp(event: HoldKey) {
   if (event.key !== "Alt") return;
   if (holdTimer !== undefined) {
     clearTimeout(holdTimer);
