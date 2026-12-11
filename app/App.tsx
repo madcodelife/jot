@@ -18,6 +18,7 @@ import { Capture, Summon, type DueEvent } from "jot/native";
 import { tn, todoKeyword } from "./i18n";
 import { captureShortcut, recordingCapture, holdToTalk, islandOn, loadSettings, notificationsOn, whenOptions } from "./settings";
 import { askToNotify } from "./notify";
+import { openPermissions } from "./permissions";
 import { fileCapture, fileQuickNote } from "./quicknote";
 import { cancelVoice, detectSpeech, listening, speechAvailable, startVoice, stopVoice, type VoiceSink } from "./voice";
 import {
@@ -250,7 +251,7 @@ function App() {
       })),
       recent.length > 0 && { type: "separator" as const },
       { label: t("tray.todos"), onSelect: () => summon({ query: todoKeyword() }) },
-      !trusted() && { label: t("tray.enable_double_tap", { keys: T.keys.summon }), onSelect: () => Summon.requestTrust() },
+      !trusted() && { label: t("tray.enable_double_tap", { keys: T.keys.summon }), onSelect: () => void openPermissions("accessibility") },
       { type: "separator" },
       readyUpdate() && { label: t("tray.restart_to_update", { version: readyUpdate()!.version }), onSelect: () => void restartToUpdate() },
       { label: t("tray.settings"), shortcut: "mod+,", onSelect: () => openSettings() },

@@ -29,7 +29,7 @@ import {
 import { AlertDialog, Radio, RadioGroup, Tab, Tabs } from "nsh/base";
 import { Application, Window, type WindowRef } from "nsh/desktop";
 import { t } from "nsh/i18n";
-import { AppleNotes, Connections, Folder, Summon, type AiClient, type MovedNotes } from "jot/native";
+import { AppleNotes, Connections, Folder, type AiClient, type MovedNotes } from "jot/native";
 import { aiBusy, aiClients, aiErrors, refreshClients, toggleClient } from "../connections";
 import { LANGUAGES, tn } from "../i18n";
 import {
@@ -60,6 +60,8 @@ import {
   type LanguageChoice,
   type SpeechLanguageChoice,
 } from "../settings";
+import { notifyPermission, readNotifyPermission } from "../notify";
+import { openPermissions } from "../permissions";
 import { PRIVACY_URL, speechAvailable, speechDenied } from "../voice";
 import { captureTaken, changeFolder, errorMessage, folderPath, folderShown, moveNotesTo, trusted } from "../store";
 import { AUTOMATION_URL, importAppleNotes, importing, importProgress, importReport, progressText } from "../importing";
@@ -586,7 +588,7 @@ function SummonPane() {
         <Row label={t("settings.summon.double", { key })}>
           <If
             when={trusted()}
-            else={<PushButton testID="settings-grant" label={t("settings.summon.grant")} onPress={() => Summon.requestTrust()} />}
+            else={<PushButton testID="settings-grant" label={t("settings.summon.grant")} onPress={() => void openPermissions("accessibility")} />}
           >
             <Status testID="settings-summon-on" label={t("settings.summon.on")} />
           </If>
@@ -669,6 +671,12 @@ function VoicePane() {
 
 function RemindersPane() {
   const twelveHour = () => localeSettings().hourCycle === "h12" || localeSettings().hourCycle === "h11";
+  // Read again whenever the window comes back to the front: the user may have just turned it on in System Settings.
+  effect(() => {
+    if (settingsFocused()) untracked(() => void readNotifyPermission());
+  });
+  /** The system's permission, shown while Jot's notifications are on and the platform has one. */
+  const permission = () => (notificationsOn() && notifyPermission() !== "unavailable" ? notifyPermission() : null);
   return (
     <>
       <Group>
@@ -680,6 +688,28 @@ function RemindersPane() {
             onChange={setNotifications}
           />
         </Row>
+        <If when={permission() !== null}>
+          <Row
+            divider
+            testID="settings-notify-permission"
+            label={t("settings.reminders.permission")}
+            hint={
+              permission() === "denied"
+                ? t("settings.reminders.permission_denied_hint")
+                : permission() === "default"
+                  ? t("settings.reminders.permission_default_hint")
+                  : undefined
+            }
+            hintTone={permission() === "denied" ? "late" : "muted"}
+          >
+            <If
+              when={permission() === "granted"}
+              else={<PushButton testID="settings-notify-grant" label={t("settings.reminders.permission_grant")} onPress={() => void openPermissions("notifications")} />}
+            >
+              <Status testID="settings-notify-granted" label={t("settings.reminders.permission_granted")} />
+            </If>
+          </Row>
+        </If>
         <If when={platform.os === "macos"}>
           <Row
             divider

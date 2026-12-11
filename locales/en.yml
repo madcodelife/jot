@@ -274,6 +274,11 @@ settings:
     notifications_hint: Show a notification when a to-do is due
     island: Notch Island
     island_hint: Opens at the top of the screen for reminders and notes from AI apps
+    permission: Permission in macOS
+    permission_granted: Allowed
+    permission_grant: Grant…
+    permission_default_hint: macOS has not been asked yet; Jot asks when a reminder needs it
+    permission_denied_hint: macOS does not let Jot show notifications. Turn them on for Jot in System Settings
     default_time: Default Time
     time: Time
     default_time_hint: Used when a reminder has a date but no time, like “pay rent tomorrow”.
@@ -522,3 +527,16 @@ history:
     other: "%{count} lines fewer than now"
   restored: Restored the version from %{time}
   restore_failed: "Couldn’t restore “%{title}”: %{error}"
+
+permissions:
+  title: Manage Permissions
+  drag: "Drag the icon above into the list in System Settings. If Jot is already there but does not work, select it, click −, and drag it in again."
+  granted: Granted
+  grant: Grant…
+  allow: Allow…
+  accessibility:
+    title: Accessibility
+    detail: "Double press %{key} to bring up Jot from anywhere, and capture the text selected in other apps."
+  notifications:
+    title: Notifications
+    detail: Show a notification when a to-do is due.
