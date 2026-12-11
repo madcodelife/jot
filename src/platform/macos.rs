@@ -21,6 +21,9 @@ use objc2_foundation::{NSArray, NSDictionary, NSFileManager, NSNumber, NSString,
 
 use crate::summon::{HOLD, Modifiers, SummonKey, Summoner};
 
+#[path = "permissions.rs"]
+mod permissions;
+
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
     fn AXIsProcessTrusted() -> u8;
@@ -143,6 +146,10 @@ pub(crate) fn request_trust() {
     // bridged) that outlives the call.
     unsafe { AXIsProcessTrustedWithOptions(Retained::as_ptr(&options).cast()) };
 }
+
+pub(crate) use permissions::{
+    hide as hide_permissions, show as show_permissions, update as update_permissions,
+};
 
 fn open_accessibility_pane() {
     if let Some(url) = NSURL::URLWithString(&NSString::from_str(ACCESSIBILITY_PANE)) {

@@ -182,7 +182,46 @@ module Capture {                                // the capture shortcut (src/cap
   entry(text: string, time: string /* "HH:mm" */, from: string | null /* "from Safari", in Jot's language */): string | null;
 }
 interface CapturedText { text: string; app?: string | null }
+
+module Permissions {                            // the permissions window, macOS (src/permissions.rs, src/platform/permissions.rs)
+  // Shows the window beside System Settings saying `view` (or says it, when it shows); `listener` hears a row's id when
+  // the row or its button is pressed, "close" when the window closes. Replaces the listener of an earlier call.
+  show(view: PermissionsView, listener: (id: string) => void): void;
+  update(view: PermissionsView): void;           // the states, or the row chosen, changed
+  hide(): void;
+}
+interface PermissionsView {
+  title: string; hint: string; granted: string;  // "Manage Permissions", the drag hint, "Granted"
+  rows: PermissionRow[];
+  selected: string;                              // the row chosen last (no highlight)
+  carry: boolean;                                // the hand carries Jot's icon into System Settings' list, the hint shows
+}
+interface PermissionRow { id: string; symbol: string /* SF Symbol */; title: string; detail: string; granted: boolean; action: string }
 ```
+
+**The permissions window** (app/permissions.ts, `openPermissions`; Rex's, copied from screenshots: its measures, its
+colors, a dark appearance whatever the system's). Beside System Settings, it lists what Jot needs of the system:
+Accessibility (the double press, capturing the selection) and notifications (the reminders), each with a "Granted"
+capsule or a "Grant…" button. A row pressed anywhere switches System Settings to its pane: Accessibility's, with a hand
+carrying a faint copy of Jot's icon from the window into the pane's list, over and over, and a hint above the list to
+drag the icon there (the icon drags out as the app bundle's file URL); notifications', which asks first when the system
+was never asked (the prompt is what lists Jot there), else opens Jot's own page (`NOTIFICATIONS_URL`), where the switch
+is. While it shows, the states are read again every second, as they change in System Settings: a granted row turns
+"Granted" and the hand stops. The settings' "Grant…" for the double press, "Grant…" under Reminders and the tray's
+"Turn On Double-Press ⌥…" open it on their permission.
+
+Why a drag for Accessibility: its list takes an app dropped in, and an entry the system keeps for an earlier build of
+Jot (an update signs the app anew; ad hoc, a build is its code's hash) shows its switch on and still does not let Jot
+in, and dropping Jot in again keeps that entry: it has to be removed with "−" first, as the hint says. Notifications'
+page lists only the apps that asked, so it gets no drag.
+
+How it is drawn: AppKit's own window (NSH drags files into a view but not out of one, and the window follows another
+app's). It finds System Settings' biggest window in the window list (bounds need no permission; the Touch ID or
+password prompt is a smaller window of it, which the panel must not jump beside), glides to its right (its left at the
+screen's edge) and follows it, polling while it shows. The hand draws in a transparent window of its own one level
+above the panel (a press in the panel brings the panel to the front of its level), which takes no clicks; it starts
+once the window settled (0.45 s after it moves, its delegate hears every move), from where the icon is then. Both
+windows show on every Space. Reduce Motion: no hand.
 Dictation listens with `nsh-extra`'s `Speech` (`import { Speech } from "nsh-extra"`; `Cargo.toml` turns on its
 `speech` feature, which brings the macOS microphone entitlement); headless tests speak through its fake,
 `app.fake("nsh-extra/speech", …)`.
@@ -301,6 +340,11 @@ show once the prompt is answered. The second is for the reminders that never pas
 app added through `jot-mcp` (`add_todo`, `reschedule_todo`), or one written in another editor or on another Mac; with
 only the first, a user who sets every reminder through an AI app would never be asked, and the system would drop
 every notification. Without the permission the island still shows the reminder.
+
+Settings › Reminders says what the system allows, under "Desktop Notifications" while that is on (app/ui/Settings.tsx,
+read again each time the settings window comes to the front, as the user may have just changed it): not allowed (not
+asked yet, or denied), a hint and "Grant…", which opens the permissions window on notifications (below, "The permissions
+window"); allowed, a status. Where the platform has no permission (`"unavailable"`), the row is not shown.
 
 The chime is a glass struck lightly three times, E6, G♯6 and B6 rising 110 ms apart, each ringing about half a second;
 1.1 s in all, at −9 dBFS; mono 16-bit 22.05 kHz WAV, 48 KB. All of Jot's sounds share that voice: a sine
