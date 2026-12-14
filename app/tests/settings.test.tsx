@@ -20,6 +20,8 @@ import {
 import { Notes } from "jot/native";
 import { defaultFolder } from "../store";
 import { AUTOMATION_URL, importFailure, progressText } from "../importing";
+import { NOTIFICATIONS_URL } from "../notify";
+import { ACCESSIBILITY_URL } from "../permissions";
 import { STAND_INS } from "./native";
 
 /** A fresh, empty notes folder. */
@@ -100,12 +102,15 @@ const aiClient = (id: string, name: string, over: Record<string, unknown> = {}) 
   ...over,
 });
 
+/** Stand-ins for `nsh`'s exports (`"Notifications.permission"`, `openUrl`). */
+type NshStubs = Record<string, ((...args: any[]) => unknown) | {} | null>;
+
 /**
  * Opens Jot on `dir` (`null`: no folder chosen yet), as on its first run, with `storage` over the folder's key. Only a
  * width: since NSH 0.9 a test that gives both sides opens the app's first normal window at that size, and Jot's is the
  * settings window, which must keep its own fixed size.
  */
-const openJot = (dir: string | null, storage: Record<string, string> = {}, modules: Record<string, unknown> = {}) =>
+const openJot = (dir: string | null, storage: Record<string, string> = {}, modules: Record<string, unknown> = {}, nsh: NshStubs = {}) =>
   open("../App.tsx", {
     platform: "macos",
     width: 1200,
@@ -121,6 +126,7 @@ const openJot = (dir: string | null, storage: Record<string, string> = {}, modul
         ...AI_ACCESS,
         ...modules,
       },
+      ...(Object.keys(nsh).length > 0 ? { nsh } : {}),
     },
   });
 
@@ -551,6 +557,62 @@ test("typing a default time keeps it, for reminders written with a date alone", 
   await app.keyboard.press("1");
   await app.keyboard.press("0");
   await app.waitUntil(() => app.storage()["jot.defaultTime"] === "10:00");
+  app.dispose();
+});
+
+// The permissions window (jot/native's `Permissions`, AppKit's own, here a stand-in) lists Accessibility and
+// notifications. "Grant…" for the double press opens it and switches System Settings to the Accessibility pane, with
+// the hand carrying Jot's icon into its list. The window's own presses are not here: a stand-in gets its listener as
+// data, not a function to call.
+test("Grant… opens the permissions window on Accessibility, with the hand carrying the icon", async () => {
+  const views: { rows: { id: string; granted: boolean; action: string }[]; selected: string; carry: boolean }[] = [];
+  const opened: string[] = [];
+  const app = await openJot(
+    folder("permissions"),
+    {},
+    {
+      "Summon.isTrusted": false,
+      "Permissions.show": (view: (typeof views)[number]) => void views.push(view),
+      "Permissions.update": (view: (typeof views)[number]) => void views.push(view),
+    },
+    {
+      "Notifications.permission": async () => "default",
+      openUrl: async (url: string) => void opened.push(url),
+    },
+  );
+  await openSettings(app, "summon");
+  await app.press("id:settings-grant");
+  await app.waitUntil(() => opened.length > 0);
+  expect(views[0].rows.map((row) => [row.id, row.granted, row.action])).toEqual([
+    ["accessibility", false, "授权…"],
+    ["notifications", false, "允许…"],
+  ]);
+  expect(opened).toEqual([ACCESSIBILITY_URL]);
+  expect([views[0].selected, views[0].carry]).toEqual(["accessibility", true]);
+  app.dispose();
+});
+
+// Reminders says what macOS allows Jot's notifications; not granted, "Grant…" opens the permissions window on
+// notifications. With Jot's own notifications off, the system's permission is not its business.
+test("Reminders says what macOS allows for notifications, and Grant… opens the permissions window there", async () => {
+  const opened: string[] = [];
+  let shown = 0;
+  const nsh = {
+    "Notifications.permission": async () => "denied",
+    openUrl: async (url: string) => void opened.push(url),
+  };
+  const app = await openJot(folder("notify-permission"), {}, { "Permissions.show": () => void shown++ }, nsh);
+  await openSettings(app, "reminders");
+  await app.waitFor("id:settings-notify-grant");
+  expect(app.texts()).toContain("macOS 不允许 Jot 发通知，到「系统设置」里为 Jot 打开");
+  await app.press("id:settings-notify-grant");
+  await app.waitUntil(() => opened.length > 0);
+  expect(shown).toBe(1);
+  expect(opened).toEqual([NOTIFICATIONS_URL]);
+  expect(NOTIFICATIONS_URL).toBe("x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=com.madcodelife.jot");
+
+  await app.press("id:settings-notifications");
+  await app.waitUntil(() => !app.texts().includes("去授权…"));
   app.dispose();
 });
 

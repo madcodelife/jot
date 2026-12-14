@@ -8,6 +8,9 @@
 export const STAND_INS = {
   "Summon.isTrusted": true,
   "Summon.requestTrust": null,
+  "Permissions.show": null,
+  "Permissions.update": null,
+  "Permissions.hide": null,
   "Summon.onDoubleTap": null,
   "Summon.onAppKey": null,
   "AiAccess.allowsTrashAndRewrite": false,

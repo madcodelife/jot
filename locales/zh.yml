@@ -274,6 +274,11 @@ settings:
     notifications_hint: 到点时弹出系统通知
     island: 刘海处的灵动岛
     island_hint: 到点和 AI 应用记笔记时，在屏幕顶部展开
+    permission: 系统通知权限
+    permission_granted: 已允许
+    permission_grant: 去授权…
+    permission_default_hint: 还没向 macOS 申请过，提醒需要时 Jot 会申请
+    permission_denied_hint: macOS 不允许 Jot 发通知，到「系统设置」里为 Jot 打开
     default_time: 默认提醒时间
     time: 时间
     default_time_hint: 只写日期时用这个时间，比如「明天交房租」。
@@ -523,3 +528,16 @@ history:
     other: 比现在少 %{count} 行
   restored: 已恢复 %{time} 的版本
   restore_failed: 没能恢复「%{title}」：%{error}
+
+permissions:
+  title: 管理权限
+  drag: 把上面的图标拖进系统设置里的列表。列表里已有 Jot 却不起作用时，先选中它按 − 删掉，再拖一次。
+  granted: 已授权
+  grant: 授权…
+  allow: 允许…
+  accessibility:
+    title: 辅助功能
+    detail: 在任何地方连按两下 %{key} 呼出 Jot，收录其他应用里选中的文字。
+  notifications:
+    title: 通知
+    detail: 待办到点时弹出系统通知。

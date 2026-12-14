@@ -27,6 +27,8 @@
 //!   `Notes::keep_history` takes.
 //! - [`Capture`]: the text selected in the app in front, and the inbox
 //!   entry it becomes (the capture shortcut).
+//! - [`Permissions`]: the window beside System Settings that leads to the
+//!   permissions Jot needs.
 //!
 //! Platform code lives in `platform/<os>.rs` behind one interface, so
 //! `App.tsx` never checks the platform for these.
@@ -41,6 +43,7 @@ mod folder;
 mod input_source;
 mod native_build;
 mod notes;
+mod permissions;
 #[cfg(target_os = "macos")]
 #[path = "platform/macos.rs"]
 mod platform;
@@ -71,6 +74,7 @@ pub use notes::{
     Conflict, ConflictChoice, Note, NoteImage, NoteMeta, NoteVersion, Notes, RenamedLinks,
     ResolvedConflict, SearchHit, Todo, TrashedNote,
 };
+pub use permissions::{PermissionRow, Permissions, PermissionsView};
 pub use reminders::{DueEvent, Reminders};
 pub use sound_effects::SoundEffects;
 pub use summon::{Summon, SummonKey};
@@ -94,5 +98,6 @@ fn native(registry: &mut Registry) {
         .module::<NativeBuild>()
         .module::<SoundEffects>()
         .module::<VersionHistory>()
-        .module::<Capture>();
+        .module::<Capture>()
+        .module::<Permissions>();
 }

@@ -13,6 +13,17 @@ pub(crate) fn is_trusted() -> bool {
 /// Nothing to ask for here.
 pub(crate) fn request_trust() {}
 
+/// No permissions to lead to, so no window.
+pub(crate) fn show_permissions(
+    _view: crate::permissions::PermissionsView,
+    _presses: tokio::sync::mpsc::UnboundedSender<String>,
+) {
+}
+
+pub(crate) fn update_permissions(_view: crate::permissions::PermissionsView) {}
+
+pub(crate) fn hide_permissions() {}
+
 /// Not heard here yet: `on_tap` is dropped.
 pub(crate) fn watch_double_tap(_key: SummonKey, _on_tap: Box<dyn Fn() + Send>) {}
 
