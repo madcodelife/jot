@@ -26,7 +26,17 @@ search:
 empty:
   title: メモはまだありません
   first: タイトルを入力して %{keys} を押すと、最初のメモができます。
-  agent: AI アプリに「Jot にメモして」と頼むこともできます。
+  connect_ai: AI アプリを接続…
+
+welcome:
+  title: Jot へようこそ
+  connect: "Claude や Cursor などの AI アプリを Jot につなぐと、次のことを頼めます："
+  points:
+    save: Jot にメモする
+    find: メモした内容を探す
+    todos: やることを管理する
+  later: あとで
+  open_settings: 設定を開く
 
 keys:
   actions: アクション
@@ -247,6 +257,10 @@ settings:
   login:
     label: ログイン時に開く
     hint: ログイン後、Jot はメニューバーで待機します
+  menu_bar:
+    label: メニューバー
+    icon: メニューバーに表示
+    hint: "非表示でも %{keys} で Jot を開けます。設定は Jot の中で ⌘, を押すか、Launchpad や Spotlight から Jot をもう一度開くと表示されます"
   sound:
     label: サウンド
     effects: 効果音

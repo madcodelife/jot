@@ -414,6 +414,11 @@ over them (the action panel and its backdrop, the reminder time and emoji picker
 `box-none` window's presses through on every desktop; it needs the `windows` capability's `overlay`, which `nsh.json`
 grants for the island.
 
+The first run shows the welcome (app/ui/Welcome.tsx), a window of its own: Jot's icon and line, what an AI app does
+once it is connected to the notes, and two buttons. "Open Settings" closes it and opens the settings on their AI page,
+where an app is connected in a press; "Later" closes it and summons the panel. The empty list's "Connect an AI App…"
+opens that page afterwards.
+
 ## The list's rows (app/ui/NoteList.tsx)
 
 A row is words alone, no icon, in two lines: a note's semibold title over its snippet, "New “…”" over its hint. A
@@ -794,6 +799,11 @@ alike.
   Another app holding it: the row says so ("Another app uses this shortcut").
 
 ## The tray's icon (app/ink.ts, app/trayink.ts)
+
+Settings › General › Menu Bar › "Show in Menu Bar" (`menuBarIconOn`, `jot.menuBarIcon`, on by default) takes the icon
+out (`Tray.set(null)`) and puts it back at once. Without it the summon keys still show the panel, ⌘, in it opens the
+settings, and opening Jot again (Launchpad, Spotlight, the Finder: `Application.on("reopen")`) opens them too, whether
+the icon shows or not.
 
 A click on the tray's icon summons or hides Jot, and the icon writes itself again: the stroke of `app/ui/tray.svg` is
 drawn from its start to its end at a pen's pace (420 ms, slow in and out), then the dot lands, a touch too big, and

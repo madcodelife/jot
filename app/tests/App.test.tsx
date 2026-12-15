@@ -1,17 +1,17 @@
 // Jot's panel, headless: a notes folder of the test's own (`jot.dir` in the
 // app's storage), the real notes store (`jot/native`'s `Notes`), and the
-// double press standing in as granted. The panel shows itself on the first
-// run, so the tests start with the search field in front of them.
+// double press standing in as granted. The first run's welcome is passed with
+// its Later, which summons the panel: the tests start with the search field in front of them.
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 /** A fresh, empty notes folder. */
 const folder = (name: string) => `/tmp/jot-test-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 /** Opens Jot on `dir`, as on its first run. */
 const openJot = (dir: string) =>
-  open("../App.tsx", {
+  pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -24,7 +24,7 @@ const openJot = (dir: string) =>
         ...STAND_INS,
       },
     },
-  });
+  }));
 
 test("typing a title and Return makes a note, which search then finds", async () => {
   const dir = folder("create");

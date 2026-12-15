@@ -4,7 +4,7 @@
 // sidebar holds the same notes and scrolls too.
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const COUNT = 10;
 
@@ -12,7 +12,7 @@ async function openJot(count = COUNT) {
   const dir = `/tmp/jot-list-scroll-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   const n = new Notes(dir);
   for (let i = 0; i < count; i++) n.create(`note ${i}`, `body ${i}`);
-  const app = await open("../App.tsx", {
+  const app = await pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -20,7 +20,7 @@ async function openJot(count = COUNT) {
     locale: "zh-CN",
     storage: { "jot.dir": dir },
     modules: { "jot/native": { ...STAND_INS } },
-  });
+  }));
   await app.waitFor("id:search");
   return app;
 }

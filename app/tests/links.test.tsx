@@ -8,7 +8,7 @@
 // a locked note, which the open note's foot says.
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const MODULES = { "jot/native": { ...STAND_INS } };
 
@@ -20,7 +20,7 @@ async function openNote(title: string, body: string, others: Record<string, stri
   const notes = new Notes(dir);
   for (const [other, text] of Object.entries(others)) notes.create(other, text);
   notes.create(title, body);
-  const app = await open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "zh-CN", storage: { "jot.dir": dir }, modules: MODULES });
+  const app = await pastWelcome(open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "zh-CN", storage: { "jot.dir": dir }, modules: MODULES }));
   await app.waitFor("id:search");
   await app.type("id:search", title);
   await app.submit("id:search");
@@ -141,7 +141,7 @@ test("renamed from the list, the footer says how many links took the new title",
   const notes = new Notes(dir);
   notes.create("日记", "[[护照]] 和 [[护照|它]]");
   notes.create("护照", "明年五月");
-  const app = await open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "zh-CN", storage: { "jot.dir": dir }, modules: MODULES });
+  const app = await pastWelcome(open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "zh-CN", storage: { "jot.dir": dir }, modules: MODULES }));
   await app.waitFor("id:row:护照");
   await app.rightClick("id:row:护照");
   await app.waitFor("id:action:rename");

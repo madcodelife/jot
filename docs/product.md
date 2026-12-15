@@ -186,7 +186,8 @@ Jot.app. Jot edits only its own entry in each app's configuration, keeps the fil
 never rewrites a file it cannot parse (it offers the entry to copy instead). Run from a temporary location (opened
 from Downloads), it connects nothing and asks to be moved to Applications. Changing the notes folder updates every connected app. For
 any other MCP app the page gives the command and the JSON entry to copy; by hand,
-`claude mcp add --scope user jot -- <path to jot-mcp> --dir <notes folder>`.
+`claude mcp add --scope user jot -- <path to jot-mcp> --dir <notes folder>`. The first run's welcome leads there ("Open
+Settings"; "Later" summons the panel instead), and the empty list has a "Connect an AI App…" button to it.
 
 A note an AI app creates records which app it was (`source: cursor`, from the name the app gives when it connects), and
 the list and the note show that name: "By Cursor". The notch island says what an AI app does on this Mac, by name: a new
@@ -200,7 +201,8 @@ is the notifications' and stays the system's to govern.
 
 ## What the first version does and doesn't do
 
-Does: the macOS desktop (NSH's AppKit backend), resident in the tray, the floating panel summoned by double-pressing ⌥,
+Does: the macOS desktop (NSH's AppKit backend), resident in the tray (Settings › General › Menu Bar hides its icon:
+the summon keys still show the panel, and opening Jot again opens the settings), the floating panel summoned by double-pressing ⌥,
 search-to-create, jotting into the Inbox or a to-do without opening a note (said, typed with ⌥↩, or another app's
 selection captured), editing with autosave and a local version history, images pasted or dropped into notes, watching the folder for changes, to-dos and desktop reminders, `jot-mcp`
 and one-click connection to the AI apps on the Mac, light and dark themes (one chosen for each appearance), locked

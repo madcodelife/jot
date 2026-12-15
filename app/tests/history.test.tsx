@@ -8,7 +8,7 @@ import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
 import { versionHint } from "../history";
 import { hm, versionTime } from "../time";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 /** The note's three texts: two versions, and the text it has. */
 const FIRST = "第一版\n共同的一行";
@@ -38,7 +38,7 @@ function setup(name: string) {
 }
 
 const openJot = (dir: string, history: string) =>
-  open("../App.tsx", {
+  pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -46,7 +46,7 @@ const openJot = (dir: string, history: string) =>
     locale: "zh-CN",
     storage: { "jot.dir": dir },
     modules: { "jot/native": { ...STAND_INS, "VersionHistory.path": history } },
-  });
+  }));
 
 type App = Awaited<ReturnType<typeof openJot>>;
 

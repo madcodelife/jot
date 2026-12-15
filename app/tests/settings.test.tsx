@@ -22,7 +22,7 @@ import { defaultFolder } from "../store";
 import { AUTOMATION_URL, importFailure, progressText } from "../importing";
 import { NOTIFICATIONS_URL } from "../notify";
 import { ACCESSIBILITY_URL } from "../permissions";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 /** A fresh, empty notes folder. */
 const folder = (name: string) => `/tmp/jot-settings-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -106,11 +106,11 @@ const aiClient = (id: string, name: string, over: Record<string, unknown> = {}) 
 type NshStubs = Record<string, ((...args: any[]) => unknown) | {} | null>;
 
 /**
- * Opens Jot on `dir` (`null`: no folder chosen yet), as on its first run, with `storage` over the folder's key. Only a
- * width: since NSH 0.9 a test that gives both sides opens the app's first normal window at that size, and Jot's is the
- * settings window, which must keep its own fixed size.
+ * Opens Jot on `dir` (`null`: no folder chosen yet), as on its first run, with `storage` over the folder's key; the
+ * welcome shows. Only a width: since NSH 0.9 a test that gives both sides opens the app's first normal window at that
+ * size, and Jot's windows keep their own fixed sizes.
  */
-const openJot = (dir: string | null, storage: Record<string, string> = {}, modules: Record<string, unknown> = {}, nsh: NshStubs = {}) =>
+const launchJot = (dir: string | null, storage: Record<string, string> = {}, modules: Record<string, unknown> = {}, nsh: NshStubs = {}) =>
   open("../App.tsx", {
     platform: "macos",
     width: 1200,
@@ -130,6 +130,10 @@ const openJot = (dir: string | null, storage: Record<string, string> = {}, modul
     },
   });
 
+/** As `launchJot`, past the welcome: the panel in front. */
+const openJot = (dir: string | null, storage: Record<string, string> = {}, modules: Record<string, unknown> = {}, nsh: NshStubs = {}) =>
+  pastWelcome(launchJot(dir, storage, modules, nsh), storage);
+
 type App = Awaited<ReturnType<typeof openJot>>;
 
 /** ⌘, in the panel, then the settings window's tab `tab`. */
@@ -148,6 +152,54 @@ const color = (app: App, title: string) => app.spanStyle(`id:settings-title >> t
 
 /** The color of the empty panel's title (the theme's text). */
 const panelColor = (app: App) => app.spanStyle("id:empty >> text:还没有笔记")?.color;
+
+test("a first run shows the welcome: Open Settings opens the settings' AI page", async () => {
+  const app = await launchJot(folder("welcome"));
+  await app.waitFor("id:welcome");
+  expect(app.window("welcome").state()).toMatchObject({ visible: true, focused: true });
+  expect(app.texts()).toContain("欢迎使用 Jot");
+  expect(app.texts()).toContain("帮你管待办");
+  await app.press("id:welcome-settings");
+  await app.waitFor("id:settings-pane:ai");
+  expect(app.window("welcome").state()?.visible ?? false).toBe(false);
+  expect(app.window("settings").state()).toMatchObject({ visible: true, focused: true });
+  expect(app.storage()["jot.welcomed"]).toBe("1");
+  app.dispose();
+});
+
+test("the welcome's Later summons the panel, whose empty list's Connect an AI App… opens the settings' AI page", async () => {
+  const app = await launchJot(folder("welcome-later"));
+  await app.press("id:welcome-later");
+  await app.waitFor("id:search");
+  expect(app.window("welcome").state()?.visible ?? false).toBe(false);
+  expect(app.shows("id:settings")).toBe(false);
+  await app.press("id:empty-connect-ai");
+  await app.waitFor("id:settings-pane:ai");
+  expect(app.window("settings").state()).toMatchObject({ visible: true, focused: true });
+  app.dispose();
+});
+
+test("a later run shows nothing until summoned, and opening Jot again opens the settings", async () => {
+  const app = await openJot(folder("later"), { "jot.welcomed": "1" });
+  await app.wait(300);
+  expect(app.window("settings").state()?.visible ?? false).toBe(false);
+  await app.reopen();
+  await app.waitFor("id:settings");
+  expect(app.window("settings").state()).toMatchObject({ visible: true, focused: true });
+  app.dispose();
+});
+
+test("the menu bar's icon can be hidden, and that is kept", async () => {
+  const app = await openJot(folder("menu-bar"));
+  await openSettings(app, "general");
+  expect(app.texts()).toContain("隐藏后照样按 ⌥ ⌥ 呼出 Jot，在里面按 ⌘, 打开设置；从启动台或聚焦搜索再次打开 Jot 也会打开设置");
+  expect(app.storage()["jot.menuBarIcon"]).toBeUndefined();
+  await app.press("id:settings-menu-bar-icon");
+  await app.waitUntil(() => app.storage()["jot.menuBarIcon"] === "0");
+  await app.press("id:settings-menu-bar-icon");
+  await app.waitUntil(() => app.storage()["jot.menuBarIcon"] === "1");
+  app.dispose();
+});
 
 test("⌘, in the panel opens the settings window on General", async () => {
   const app = await openJot(folder("open"));
@@ -835,6 +887,7 @@ test("selected text in a note is ink on the selection, its heading, to-do box an
     const dir = folder(`selection-${name}`);
     new Notes(dir).create("选中", "## 周六去公园\n- [ ] 带上相机 ⏰ 2026-11-14 09:00\n看 [地图](https://example.com)");
     const app = await openJot(dir, { "jot.theme": name, "jot.appearance": look });
+    await app.waitFor("id:search");
     // Return in the search field opens the note with the keys in its text.
     await app.type("id:search", "选中");
     await app.submit("id:search");

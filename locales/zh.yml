@@ -27,7 +27,17 @@ search:
 empty:
   title: 还没有笔记
   first: 输入标题，按 %{keys} 写下第一条。
-  agent: 也可以让 AI 应用帮你「记到 Jot」。
+  connect_ai: 连接 AI 应用…
+
+welcome:
+  title: 欢迎使用 Jot
+  connect: "把 Claude、Cursor 等 AI 应用连到 Jot，就能让它们："
+  points:
+    save: 帮你记到 Jot
+    find: 查你记过的东西
+    todos: 帮你管待办
+  later: 稍后
+  open_settings: 去设置
 
 keys:
   actions: 操作
@@ -248,6 +258,10 @@ settings:
   login:
     label: 登录时打开
     hint: 登录后 Jot 待在菜单栏里
+  menu_bar:
+    label: 菜单栏
+    icon: 在菜单栏显示
+    hint: "隐藏后照样按 %{keys} 呼出 Jot，在里面按 ⌘, 打开设置；从启动台或聚焦搜索再次打开 Jot 也会打开设置"
   sound:
     label: 声音
     effects: 音效

@@ -8,12 +8,12 @@
 // ends, so the user's trash stays as it was.
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const folder = (name: string) => `/tmp/jot-list-motion-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 const openJot = (dir: string) =>
-  open("../App.tsx", {
+  pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -21,7 +21,7 @@ const openJot = (dir: string) =>
     locale: "zh-CN",
     storage: { "jot.dir": dir },
     modules: { "jot/native": { ...STAND_INS } },
-  });
+  }));
 
 /** A folder with `titles`, the last one newest (first in the list). */
 function notes(name: string, titles: string[]) {

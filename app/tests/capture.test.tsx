@@ -9,12 +9,12 @@ import { expect, open, test } from "nsh/test";
 import { Capture, Notes } from "jot/native";
 import { fileCapture } from "../quicknote";
 import { canonicalKeystroke, keystrokeOf } from "../ui/tokens";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const folder = (name: string) => `/tmp/jot-capture-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 const openJot = (dir: string, storage: Record<string, string> = {}, platform: "macos" | "linux" = "macos") =>
-  open("../App.tsx", {
+  pastWelcome(open("../App.tsx", {
     platform,
     width: 1200,
     height: 800,
@@ -23,7 +23,7 @@ const openJot = (dir: string, storage: Record<string, string> = {}, platform: "m
     localeSettings: { hourCycle: "h23" },
     storage: { "jot.dir": dir, ...storage },
     modules: { "jot/native": { ...STAND_INS } },
-  });
+  }), storage);
 
 /** `HH:mm` now, as an inbox line starts. */
 const hhmm = () => {

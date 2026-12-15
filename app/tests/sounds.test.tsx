@@ -6,7 +6,7 @@
 // test's own, as in app/tests/island.test.tsx.
 import { expect, open, test } from "nsh/test";
 import { ActivityLog, Notes, type AgentAction } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 /** A fresh notes folder, and an activity log beside it. */
 const setup = (name: string) => {
@@ -18,7 +18,7 @@ type Options = { storage?: Record<string, string>; native?: Record<string, unkno
 
 const openJot = (dir: string, log: string, { storage = {}, native = {}, reducedMotion = true }: Options = {}) => {
   new Notes(dir);
-  return open("../App.tsx", {
+  return pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -26,7 +26,7 @@ const openJot = (dir: string, log: string, { storage = {}, native = {}, reducedM
     locale: "zh-CN",
     storage: { "jot.dir": dir, ...storage },
     modules: { "jot/native": { ...STAND_INS, "ActivityLog.path": log, ...native } },
-  });
+  }), storage);
 };
 
 type App = Awaited<ReturnType<typeof openJot>>;

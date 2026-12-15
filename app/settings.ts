@@ -1,7 +1,7 @@
 // Jot's settings: each a signal, kept in NSH's Storage under its own key
 // (`jot.*`), and applied the moment it changes: the language (`setLocale`),
 // the appearance and the themes (one for light, one for dark), the reminders' channels and their default
-// time, dictation's hold key and language, Jot's sound effects, and the
+// time, dictation's hold key and language, Jot's sound effects, its icon in the menu bar, and the
 // shortcut that captures the selection of any app. The notes folder is the store's (`jot.dir`, `app/store.ts`).
 // Whether AI apps may move notes to the Trash and rewrite them lives in a file `jot-mcp` reads too (`AiAccess`).
 import { batch, signal, Storage, untracked } from "nsh";
@@ -28,6 +28,7 @@ export const KEYS = {
   speechLanguage: "jot.voice.language",
   soundEffects: "jot.soundEffects",
   captureShortcut: "jot.capture.shortcut",
+  menuBarIcon: "jot.menuBarIcon",
 } as const;
 
 /** The language Jot shows in. */
@@ -44,6 +45,8 @@ export const islandOn = signal(true);
 export const holdToTalk = signal(true);
 /** Jot plays its sound effects (a to-do ticked: `app/sounds.ts`); the reminders' notifications sound as the system says. */
 export const soundEffectsOn = signal(true);
+/** Jot's icon shows in the menu bar. Hidden, the summon keys still show the panel, and opening Jot again opens the settings (App.tsx). */
+export const menuBarIconOn = signal(true);
 /** The language dictation listens for: "auto" follows the input source (`app/speechlang.ts`), else one of `SPEECH_LANGUAGES`. */
 export const speechLanguage = signal<SpeechLanguageChoice>("auto");
 
@@ -76,7 +79,7 @@ const flag = (v: string | null, fallback: boolean) => (v === null ? fallback : v
 
 /** Reads the stored settings and applies them, before the app shows anything. */
 export async function loadSettings() {
-  const [lang, look, palette, darkPalette, notify, island, time, hold, speech, effects, capture] = await Promise.all([
+  const [lang, look, palette, darkPalette, notify, island, time, hold, speech, effects, capture, menuBar] = await Promise.all([
     Storage.getItem(KEYS.language),
     Storage.getItem(KEYS.appearance),
     Storage.getItem(KEYS.theme),
@@ -88,6 +91,7 @@ export async function loadSettings() {
     Storage.getItem(KEYS.speechLanguage),
     Storage.getItem(KEYS.soundEffects),
     Storage.getItem(KEYS.captureShortcut),
+    Storage.getItem(KEYS.menuBarIcon),
   ]);
   batch(() => {
     if (isLanguage(lang)) language.set(lang);
@@ -101,6 +105,7 @@ export async function loadSettings() {
     if (isSpeechLanguage(speech)) speechLanguage.set(speech);
     soundEffectsOn.set(flag(effects, true));
     captureShortcut.set(capture || null);
+    menuBarIconOn.set(flag(menuBar, true));
     aiTrashAndRewrite.set(AiAccess.allowsTrashAndRewrite());
   });
   applyLanguage(untracked(language));
@@ -164,6 +169,11 @@ export function setNotifications(on: boolean) {
 export function setIsland(on: boolean) {
   islandOn.set(on);
   void Storage.setItem(KEYS.island, on ? "1" : "0");
+}
+
+export function setMenuBarIcon(on: boolean) {
+  menuBarIconOn.set(on);
+  void Storage.setItem(KEYS.menuBarIcon, on ? "1" : "0");
 }
 
 export function setDefaultTime(value: string) {

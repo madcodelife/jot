@@ -8,12 +8,12 @@
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
 import { plainSnippet, taskLine, taskText, withDue, withoutRepeat } from "../tasks";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const folder = (name: string) => `/tmp/jot-repeat-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 const openJot = (dir: string) =>
-  open("../App.tsx", {
+  pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -21,7 +21,7 @@ const openJot = (dir: string) =>
     locale: "zh-CN",
     storage: { "jot.dir": dir },
     modules: { "jot/native": { ...STAND_INS } },
-  });
+  }));
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const day = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

@@ -3,7 +3,7 @@
 // (`ActivityLog.append`).
 import { expect, open, test } from "nsh/test";
 import { ActivityLog, Notes, type AgentAction } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 import { THEMES, themeVars } from "../ui/themes";
 
 const unique = () => `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -19,7 +19,7 @@ const setup = (name: string) => {
  */
 const openJot = (dir: string, log: string, trashShown: (string | null)[] = [], motion = false) => {
   new Notes(dir);
-  return open("../App.tsx", {
+  return pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -33,7 +33,7 @@ const openJot = (dir: string, log: string, trashShown: (string | null)[] = [], m
         "Folder.showInTrash": async (path: string | null) => void trashShown.push(path ?? null),
       },
     },
-  });
+  }));
 };
 
 /** A line of the log: `agent` did `action` to the note `title` in `dir`. */
