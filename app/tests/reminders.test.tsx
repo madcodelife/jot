@@ -4,7 +4,7 @@
 // `Notifications.show`), so none reaches this Mac.
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -22,7 +22,7 @@ test("a due to-do's notification plays Jot's chime, and the island nothing, nor 
   const dir = `/tmp/jot-test-chime-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
   new Notes(dir).create("家", `- [ ] 交房租 ⏰ ${nextMinute()}`);
   const shown: Shown[] = [];
-  const app = await open("../App.tsx", {
+  const app = await pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -33,7 +33,7 @@ test("a due to-do's notification plays Jot's chime, and the island nothing, nor 
       "jot/native": { ...STAND_INS },
       nsh: { "Notifications.show": async (options: Shown) => void shown.push(options) },
     },
-  });
+  }));
   await app.waitFor("id:search");
   // Jot's reminders fire at the due time: within the next minute and some.
   await app.waitFor("id:island-check", { timeout: 70000 });
@@ -60,7 +60,7 @@ test("a reminder written outside Jot asks for the permission as it comes due, th
   new Notes(dir).create("待办", `- [ ] 交周报 ⏰ ${nextMinute()}`);
   let permission = "default";
   const steps: string[] = [];
-  const app = await open("../App.tsx", {
+  const app = await pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -82,7 +82,7 @@ test("a reminder written outside Jot asks for the permission as it comes due, th
         },
       },
     },
-  });
+  }));
   await app.waitFor("id:search");
   await app.waitFor("id:island-check", { timeout: 70000 });
   await app.waitUntil(() => steps.length >= 2);

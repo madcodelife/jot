@@ -13,7 +13,7 @@ import { Notes } from "jot/native";
 import { fileQuickNote, todoText } from "../quicknote";
 import { chooseSpeechLang, inputSpeechLang, nextSpeechLang, speechLangMark } from "../speechlang";
 import { joinSpoken } from "../spoken";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 /** A fresh, empty notes folder. */
 const folder = (name: string) => `/tmp/jot-voice-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -23,7 +23,7 @@ const openJot = async (
   storage: Record<string, string> = {},
   options: { input?: string | null; locale?: string; languages?: string[]; appKey?: (key: string) => void } = {},
 ) => {
-  const app = await open("../App.tsx", {
+  const app = await pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -39,7 +39,7 @@ const openJot = async (
         ...(options.appKey ? { "Summon.onAppKey": options.appKey } : {}),
       },
     },
-  });
+  }), storage);
   // The apps a test opens share the fake recognizer: this one's sessions are those after what it found.
   heardBefore.set(app, (await requests(app)).length);
   return app;

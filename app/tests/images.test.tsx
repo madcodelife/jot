@@ -7,7 +7,7 @@
 // name. A locked note takes no image and says so.
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 /** A PNG of one pixel, as `Clipboard.readImage` gives an image. */
 const PIXEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
@@ -52,7 +52,7 @@ async function openNote(title: string, body: string, options: { nsh?: ReturnType
   const notes = new Notes(dir);
   notes.create(title, body);
   options.setUp?.(notes);
-  const app = await open("../App.tsx", {
+  const app = await pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -61,7 +61,7 @@ async function openNote(title: string, body: string, options: { nsh?: ReturnType
     clipboard: options.text ?? null,
     storage: { "jot.dir": dir },
     modules: { "jot/native": { ...STAND_INS }, ...(options.nsh ? { nsh: options.nsh } : {}) },
-  });
+  }));
   await app.waitFor("id:search");
   await app.type("id:search", title);
   await app.submit("id:search");

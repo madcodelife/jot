@@ -13,10 +13,10 @@
 // selected in any app in the inbox, and the island says so.
 import { computed, effect, mount, Notifications, platform, untracked } from "nsh";
 import { t } from "nsh/i18n";
-import { GlobalShortcut, Tray } from "nsh/desktop";
+import { Application, GlobalShortcut, Tray } from "nsh/desktop";
 import { Capture, Summon, type DueEvent } from "jot/native";
 import { tn, todoKeyword } from "./i18n";
-import { captureShortcut, recordingCapture, holdToTalk, islandOn, loadSettings, notificationsOn, whenOptions } from "./settings";
+import { captureShortcut, recordingCapture, holdToTalk, islandOn, loadSettings, menuBarIconOn, notificationsOn, whenOptions } from "./settings";
 import { askToNotify } from "./notify";
 import { openPermissions } from "./permissions";
 import { fileCapture, fileQuickNote } from "./quicknote";
@@ -43,6 +43,7 @@ import {
 import { dismissDictation, IslandWindow, settleDictation, showAgentActivity, showCapture, showDictation, showReminder, updateDictation, type CaptureMiss } from "./ui/Island";
 import { PanelWindow } from "./ui/Panel";
 import { openSettings, SettingsWindow } from "./ui/Settings";
+import { WelcomeWindow, welcomeOpen } from "./ui/Welcome";
 import { T } from "./ui/tokens";
 import { trayInk, writeTrayIcon } from "./trayink";
 import { checkOnShow, readyUpdate, restartToUpdate, startUpdates } from "./updates";
@@ -181,7 +182,8 @@ function watchCaptureShortcut() {
 function App() {
   // Jot's sound effects decode ahead, so the island plays an AI app's write at once (app/sounds.ts).
   loadSounds();
-  // The settings first (language, theme), then the notes folder, its reminders, and the first run's welcome.
+  // The settings first (language, theme), then the notes folder, its reminders, and the first run's welcome, which
+  // leads to connecting an AI app (app/ui/Welcome.tsx).
   void (async () => {
     await loadSettings();
     await openFolder();
@@ -191,11 +193,15 @@ function App() {
       Summon.onDoubleTapHold(T.keys.doubleTap, { start: startQuickNote, end: endQuickNote });
     }
     startReminders(remind);
-    if (await firstRun()) summon();
+    if (await firstRun()) welcomeOpen.set(true);
     // Updates download in the background once Jot is up, then whenever a check is due, an hour after the last
     // (app/updates.ts).
     startUpdates();
   })();
+
+  // Opening Jot again (Launchpad, Spotlight, the Finder) opens the settings: with its icon out of the menu bar, the way
+  // back to them besides ⌘, in the panel.
+  Application.on("reopen", () => openSettings());
 
   // Pressing a reminder's notification opens the to-do view.
   Notifications.on("press", () => summon({ query: todoKeyword() }));
@@ -258,8 +264,13 @@ function App() {
       { role: "quit" as const },
     ];
   });
-  // The tray: a click summons or hides Jot and writes the icon's stroke again (app/trayink.ts).
+  // The tray: a click summons or hides Jot and writes the icon's stroke again (app/trayink.ts). None while the settings
+  // keep it out of the menu bar.
   effect(() => {
+    if (!menuBarIconOn()) {
+      Tray.set(null);
+      return;
+    }
     Tray.set({
       icon: trayInk(),
       tooltip: "Jot",
@@ -275,6 +286,7 @@ function App() {
     <>
       <PanelWindow />
       <SettingsWindow />
+      <WelcomeWindow />
       <If when={hasIsland}>
         <IslandWindow />
       </If>

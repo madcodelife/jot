@@ -12,7 +12,7 @@ import { expect, open, test } from "nsh/test";
 import { Notes, type NoteMeta } from "jot/native";
 import type { ListRow } from "../store";
 import { listItems } from "../ui/NoteList";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const DAY = 86_400_000;
 
@@ -20,7 +20,7 @@ const folder = (name: string) => `/tmp/jot-pin-${name}-${Date.now()}-${Math.floo
 
 /** Opens Jot on `dir`; `later` moves the app's clock that far past the notes' times. */
 const openJot = async (dir: string, later = 0) => {
-  const app = await open("../App.tsx", {
+  const app = await pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -29,7 +29,7 @@ const openJot = async (dir: string, later = 0) => {
     storage: { "jot.dir": dir },
     modules: { "jot/native": { ...STAND_INS } },
     ...(later ? { clock: { time: Date.now() + later } } : {}),
-  });
+  }));
   await app.waitFor("id:search");
   return app;
 };

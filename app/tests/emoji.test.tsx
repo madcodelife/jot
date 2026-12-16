@@ -8,12 +8,12 @@
 // and its date. Neither moves the note in the list: its time stays.
 import { expect, open, test } from "nsh/test";
 import { ActivityLog, Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const folder = (name: string) => `/tmp/jot-emoji-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
 const openJot = (dir: string) =>
-  open("../App.tsx", {
+  pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -31,7 +31,7 @@ const openJot = (dir: string) =>
         "Folder.icloud": { path: null, available: false },
       },
     },
-  });
+  }));
 
 type App = Awaited<ReturnType<typeof openJot>>;
 
@@ -248,7 +248,7 @@ test("the panel hidden while an emoji is being chosen: shown again, the list's k
   const { dir } = twoNotes("dismiss");
   // The panel comes back as a click on the island does it (what an AI app wrote): the summon keys are the system's.
   const log = `${dir}-activity.jsonl`;
-  const app = await open("../App.tsx", {
+  const app = await pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -256,7 +256,7 @@ test("the panel hidden while an emoji is being chosen: shown again, the list's k
     locale: "zh-CN",
     storage: { "jot.dir": dir },
     modules: { "jot/native": { ...STAND_INS, "ActivityLog.path": log } },
-  });
+  }));
   await app.waitFor("id:row:周末聚餐");
   for (const from of ["list", "paper"] as const) {
     if (from === "list") {

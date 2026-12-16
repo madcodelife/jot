@@ -26,7 +26,17 @@ search:
 empty:
   title: 還沒有筆記
   first: 輸入標題，按 %{keys} 寫下第一則。
-  agent: 也可以讓 AI App 幫你「記到 Jot」。
+  connect_ai: 連線 AI App…
+
+welcome:
+  title: 歡迎使用 Jot
+  connect: "把 Claude、Cursor 等 AI App 連線到 Jot，就能讓它們："
+  points:
+    save: 幫你記到 Jot
+    find: 查你記過的東西
+    todos: 幫你管待辦
+  later: 稍後
+  open_settings: 前往設定
 
 keys:
   actions: 動作
@@ -246,6 +256,10 @@ settings:
   login:
     label: 登入時開啟
     hint: 登入後 Jot 會待在選單列
+  menu_bar:
+    label: 選單列
+    icon: 在選單列顯示
+    hint: "隱藏後照樣按 %{keys} 叫出 Jot，在裡面按 ⌘, 打開設定；從啟動台或 Spotlight 再次開啟 Jot 也會打開設定"
   sound:
     label: 聲音
     effects: 音效

@@ -10,7 +10,7 @@
 // could not be deleted with its temporary folder otherwise.
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const folder = (name: string) => `/tmp/jot-lock-${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
 
@@ -29,7 +29,7 @@ function access(initial = false) {
 }
 
 const openJot = (dir: string, modules: Record<string, unknown> = access().modules) =>
-  open("../App.tsx", {
+  pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -48,7 +48,7 @@ const openJot = (dir: string, modules: Record<string, unknown> = access().module
         ...modules,
       },
     },
-  });
+  }));
 
 type App = Awaited<ReturnType<typeof openJot>>;
 

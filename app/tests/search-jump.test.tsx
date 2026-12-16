@@ -1,11 +1,11 @@
 import { expect, open, test } from "nsh/test";
 import { Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 /** Searches `query` in a panel on `dir`, opens the first row with Return and types "x" in the note. */
 async function openAndType(dir: string, query: string) {
-  const app = await open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "en", storage: { "jot.dir": dir },
-    modules: { "jot/native": { ...STAND_INS } } });
+  const app = await pastWelcome(open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "en", storage: { "jot.dir": dir },
+    modules: { "jot/native": { ...STAND_INS } } }));
   await app.waitFor("id:search");
   await app.type("id:search", query);
   await app.submit("id:search");
@@ -28,8 +28,8 @@ test("A body hit far down the note is scrolled into view as the note opens", asy
   const dir = `/tmp/jot-jump-scroll-${Date.now()}`;
   const filler = Array.from({ length: 200 }, (_, i) => `line ${i}`).join("\n");
   new Notes(dir).create("Long notes", `${filler}\nthe NGINX config lives in /etc`);
-  const app = await open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "en", storage: { "jot.dir": dir },
-    modules: { "jot/native": { ...STAND_INS } } });
+  const app = await pastWelcome(open("../App.tsx", { platform: "macos", width: 1200, height: 800, reducedMotion: true, locale: "en", storage: { "jot.dir": dir },
+    modules: { "jot/native": { ...STAND_INS } } }));
   await app.waitFor("id:search");
   await app.type("id:search", "long nginx");
   await app.submit("id:search");

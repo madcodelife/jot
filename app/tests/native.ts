@@ -24,3 +24,22 @@ export const STAND_INS = {
   },
   "Capture.selection": async () => null,
 };
+
+/** What `pastWelcome` needs of an opened app. */
+type Opened = {
+  storage(): Record<string, string>;
+  waitFor(selector: string, options?: { timeout?: number | null } | null): Promise<void>;
+  press(selector: string): Promise<void>;
+};
+
+/**
+ * The opened app past the first run's welcome (app/ui/Welcome.tsx): its "Later" summons the panel the tests start
+ * from. A run that stored `jot.welcomed` before it opened has no welcome.
+ */
+export async function pastWelcome<A extends Opened>(opening: Promise<A>, storage: Record<string, string> = {}): Promise<A> {
+  const app = await opening;
+  if (storage["jot.welcomed"]) return app;
+  await app.waitFor("id:welcome-later");
+  await app.press("id:welcome-later");
+  return app;
+}

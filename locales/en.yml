@@ -27,7 +27,17 @@ search:
 empty:
   title: No notes yet
   first: Type a title and press %{keys} to start your first.
-  agent: Or ask your AI app to “jot this down.”
+  connect_ai: Connect an AI App…
+
+welcome:
+  title: Welcome to Jot
+  connect: "Connect Claude, Cursor and your other AI apps to Jot, and they can:"
+  points:
+    save: Jot things down for you
+    find: Find what you saved
+    todos: Keep track of your to-dos
+  later: Later
+  open_settings: Open Settings
 
 keys:
   actions: Actions
@@ -248,6 +258,10 @@ settings:
   login:
     label: Open at Login
     hint: Jot waits in the menu bar after you log in
+  menu_bar:
+    label: Menu Bar
+    icon: Show in Menu Bar
+    hint: "Hidden, %{keys} still summons Jot and ⌘, in it opens the settings, as opening Jot again from Launchpad or Spotlight does"
   sound:
     label: Sound
     effects: Sound Effects

@@ -459,7 +459,7 @@ function Field(props: { onFocusChange: (focused: boolean) => void }) {
   );
 }
 
-/** No notes yet: what to do first. */
+/** No notes yet: what to do first, and the settings' AI page, where an AI app is connected to write them too. */
 function EmptyNotes() {
   return (
     <View testID="empty" class="items-center justify-center" style={{ height: emptyHeight, gap: 6, paddingHorizontal: 32 }}>
@@ -469,9 +469,16 @@ function EmptyNotes() {
       <Text class="text-glass-muted text-center" style={{ fontSize: T.type.snippet }}>
         {t("empty.first", { keys: T.keys.enter.join(" ") })}
       </Text>
-      <Text class="text-glass-muted text-center" style={{ fontSize: T.type.snippet }}>
-        {t("empty.agent")}
-      </Text>
+      <Button
+        testID="empty-connect-ai"
+        onPress={() => openSettings("ai")}
+        class="items-center justify-center bg-glass-fg/5 border border-glass-fg/10 hover:bg-glass-fg/10 active:opacity-70"
+        style={{ marginTop: 6, height: FOOTER_CONTROL, paddingHorizontal: 12, borderRadius: FOOTER_CONTROL / 2 }}
+      >
+        <Text class="text-glass-fg" style={{ fontSize: T.type.snippet, numberOfLines: 1 }}>
+          {t("empty.connect_ai")}
+        </Text>
+      </Button>
     </View>
   );
 }

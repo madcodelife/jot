@@ -40,6 +40,7 @@ import {
   holdToTalk,
   islandOn,
   language,
+  menuBarIconOn,
   notificationsOn,
   setAiTrashAndRewrite,
   setAppearance,
@@ -48,6 +49,7 @@ import {
   setHoldToTalk,
   setIsland,
   setLanguage,
+  setMenuBarIcon,
   recordingCapture,
   setNotifications,
   setSoundEffects,
@@ -550,6 +552,13 @@ function GeneralPane() {
           <If when={atLogin() !== null} else={<View style={{ width: 36, height: 16 }} />}>
             <MacSwitch testID="settings-login" label={t("settings.login.label")} checked={atLogin() ?? false} onChange={(on) => void setAtLogin(on)} />
           </If>
+        </Row>
+      </Group>
+
+      <SectionTitle>{t("settings.menu_bar.label")}</SectionTitle>
+      <Group>
+        <Row label={t("settings.menu_bar.icon")} hint={t("settings.menu_bar.hint", { keys: trusted() ? T.keys.summon : T.keys.fallback })}>
+          <MacSwitch testID="settings-menu-bar-icon" label={t("settings.menu_bar.icon")} checked={menuBarIconOn()} onChange={setMenuBarIcon} />
         </Row>
       </Group>
 

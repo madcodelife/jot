@@ -648,6 +648,9 @@ fn make(mtm: MainThreadMarker) -> Helper {
 
     let path = NSBundle::mainBundle().bundlePath();
     let image = NSWorkspace::sharedWorkspace().iconForFile(&path);
+    // The icon comes 32 points wide. Drawn into a rectangle it picks its sharpest picture, but a drag's image and a
+    // layer's contents are made at the image's own size and then stretched: at its shown size they stay sharp.
+    image.setSize(NSSize::new(ICON, ICON));
     let frame = NSRect::new(
         NSPoint::new((WIDTH - ICON) / 2.0, TITLE_BAR),
         NSSize::new(ICON, ICON),

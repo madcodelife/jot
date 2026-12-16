@@ -6,7 +6,7 @@
 import { expect, open, test } from "nsh/test";
 import { CHECK_EVERY, CHECK_ON_SHOW, checkDue, packageFingerprint, packageFits, plainVersion, RETRY_AFTER, sameAsReady, TICK } from "../updates";
 import { ActivityLog, Notes } from "jot/native";
-import { STAND_INS } from "./native";
+import { STAND_INS, pastWelcome } from "./native";
 
 const NATIVE = "0123456789abcdef";
 const OTHER = "fedcba9876543210";
@@ -52,7 +52,7 @@ const openJot = (
   native = NATIVE,
   more: { dir?: string; clock?: { time: Date }; native?: object } = {},
 ) =>
-  open("../App.tsx", {
+  pastWelcome(open("../App.tsx", {
     platform: "macos",
     width: 1200,
     height: 800,
@@ -69,7 +69,7 @@ const openJot = (
       },
     },
     ...(more.clock && { clock: more.clock }),
-  });
+  }));
 
 type App = Awaited<ReturnType<typeof openJot>>;
 
