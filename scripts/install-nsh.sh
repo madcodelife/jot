@@ -83,4 +83,14 @@ case "$source" in
     ;;
 esac
 
+# NSH builds the app in workspaces of its own, and before 0.10 it resolved their dependencies afresh: `nsh-icon` takes
+# any `nsh-core` from 0.7, so it got the newest one beside the app's, and the two do not compile together. They start
+# from the app's versions, as NSH does by itself since 0.10 (this can go once Jot is on it).
+for workspace in .nsh/rust .nsh/rust-describe; do
+  if [ ! -e "$workspace/Cargo.lock" ]; then
+    mkdir -p "$workspace"
+    cp Cargo.lock "$workspace/Cargo.lock"
+  fi
+done
+
 "$dir/bin/nsh" --version
